@@ -4,30 +4,32 @@ import * as THREE from 'three';
 
 const hero = document.getElementById('hero');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let viewW = hero.clientWidth;
-let viewH = hero.clientHeight;
+const stage = document.getElementById('stage'); // fixed layer behind the whole page
+let viewW = stage.clientWidth;
+let viewH = stage.clientHeight;
 
 // ── Renderer ──────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(viewW, viewH);
 renderer.setClearColor(0x000000);
-renderer.domElement.setAttribute('aria-hidden', 'true');
-hero.prepend(renderer.domElement);
+stage.prepend(renderer.domElement);
 
 // ── Scene / Camera ────────────────────────────────────────
 const scene  = new THREE.Scene();
 scene.fog    = new THREE.FogExp2(0x000000, 0.042);
-const camera = new THREE.PerspectiveCamera(55, viewW / viewH, 0.1, 300);
+const BASE_FOV = 55;
+const HALF_FOV = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
+let   baseZ    = 9; // resting camera distance, set by fitCamera
+const camera = new THREE.PerspectiveCamera(BASE_FOV, viewW / viewH, 0.1, 300);
 camera.position.set(0, 0.3, 9);
 
 // Pull the camera back on narrow screens so all three nodes stay in view.
 function fitCamera() {
   camera.aspect = viewW / viewH;
   camera.updateProjectionMatrix();
-  const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  camera.position.z = Math.max(9, 5.4 / (halfFov * camera.aspect));
-  scene.fog.density = 0.042 * 9 / camera.position.z;
+  baseZ = Math.max(9, 5.4 / (HALF_FOV * camera.aspect));
+  scene.fog.density = 0.042 * 9 / baseZ;
 }
 fitCamera();
 
@@ -506,7 +508,7 @@ for (let g = 0; g < galaxySites.length; g++) {
   galaxyGroups.push(galaxy);
 }
 function placeGalaxies() {
-  const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z + galaxyDepth);
+  const halfHeight = HALF_FOV * (baseZ + galaxyDepth);
   galaxyGroups.forEach((galaxy, i) => galaxy.position.set(
     galaxySites[i][0] * halfHeight * camera.aspect,
     galaxySites[i][1] * halfHeight,
@@ -789,40 +791,103 @@ let hoveredMesh  = null;
 let _lastCursor  = '';   // skip redundant cursor style writes
 let focusNode    = null;
 let linePulseT   = -1;
-let pendingJump  = null;
+let dive         = null;   // flight into a node, see startDive
 
 function pick(e) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  const nx = (e.clientX - rect.left) / viewW;
-  const ny = (e.clientY - rect.top) / viewH;
+  const nx = e.clientX / viewW;
+  const ny = e.clientY / viewH;
   _mouse.set(nx * 2 - 1, 1 - ny * 2);
   if (!reducedMotion.matches) {
     camTargetX =  (nx - 0.5) * 2.6;
     camTargetY = -(ny - 0.5) * 1.6;
   }
   raycaster.setFromCamera(_mouse, camera);
-  const hits = raycaster.intersectObjects(meshes, false);
-  hoveredMesh = !pendingJump && hits.length ? hits[0].object : null;
+  // Hit-test a generous sphere, not the mesh: the Contact ring has a hole in it.
+  hoveredMesh = null;
+  if (dive || heroP > 0.5 || e.target.closest('a')) return;
+  let nearest = 1.4;
+  for (const m of meshes) {
+    const d = raycaster.ray.distanceToPoint(m.position);
+    if (d < nearest) { nearest = d; hoveredMesh = m; }
+  }
 }
 
-renderer.domElement.addEventListener('pointermove', e => {
+window.addEventListener('pointermove', e => {
   if (e.pointerType === 'touch') return;
   pick(e);
   wake();
 });
-renderer.domElement.addEventListener('pointerleave', () => { hoveredMesh = null; wake(); });
+document.documentElement.addEventListener('pointerleave', () => { hoveredMesh = null; wake(); });
 
-renderer.domElement.addEventListener('click', e => {
-  pick(e);
-  if (!hoveredMesh) return;
-  const { target, ringCol } = hoveredMesh.userData.section;
+// Fly the camera into a node, then land on its section.
+const DIVE_MS = 720;
+function startDive(mesh) {
+  const { target, ringCol } = mesh.userData.section;
   if (reducedMotion.matches) { location.hash = target; return; }
-  focusNode = hoveredMesh;
+  if (dive) return;
+  dive = { mesh, target, start: performance.now(), scroll: scrollY, from: camera.position.clone() };
+  focusNode = mesh;
+  hoveredMesh = null;
   linePulseT = 0;
   linePulse.material.color.setHex(ringCol);
-  pendingJump = { target, at: performance.now() + 450 };
-  hoveredMesh = null;
+  hero.classList.add('diving');
+  wake();
+}
+function endDive(land) {
+  const { target } = dive;
+  dive = null;
+  focusNode = null;
+  camera.fov = BASE_FOV;
+  camera.updateProjectionMatrix();
+  hero.classList.remove('diving');
+  if (!land) return;
+  const root = document.documentElement;
+  root.style.scrollBehavior = 'auto';
+  location.hash = target;
+  root.style.scrollBehavior = '';
+  // Arrive slightly short of the new position so the forward motion carries on.
+  readScroll();
+  heroP = heroGoal;
+  pageP = Math.max(0, pageGoal - 0.22);
+  const section = document.getElementById(target);
+  section.classList.remove('arrive');
+  void section.offsetWidth;
+  section.classList.add('arrive');
+}
+
+hero.addEventListener('click', e => {
+  const link = e.target.closest('#labels a');
+  if (link && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+    e.preventDefault();
+    startDive(meshes[labelEls.indexOf(link)]);
+    return;
+  }
+  if (e.target.closest('a')) return;
+  pick(e);
+  if (hoveredMesh) startDive(hoveredMesh);
 });
+
+// ── Scroll flight ─────────────────────────────────────────
+// heroP: 0 to 1 across the landing view (over the nodes).
+// pageP: 0 to 1 across the rest of the page (out to the black hole).
+let heroP = 0, pageP = 0, heroGoal = 0, pageGoal = 0;
+let lastScroll = -Infinity;
+let veil = -1;
+const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+function readScroll() {
+  const heroH = hero.offsetHeight;
+  const rest  = document.documentElement.scrollHeight - innerHeight - heroH;
+  heroGoal = Math.min(1, Math.max(0, scrollY / heroH));
+  pageGoal = Math.min(1, Math.max(0, (scrollY - heroH) / Math.max(1, rest)));
+}
+window.addEventListener('scroll', () => {
+  readScroll();
+  lastScroll = performance.now();
+  wake();
+}, { passive: true });
+readScroll();
+heroP = heroGoal; // a page opened or restored mid-way starts there
+pageP = pageGoal;
 
 // ── Helpers ───────────────────────────────────────────────
 const _sv   = new THREE.Vector3();
@@ -854,23 +919,31 @@ meshes.forEach((m, i) => {
 let  t       = 0;
 const scaleV = new THREE.Vector3();
 let lastFlowFrame = 0;
+let swayX = 0, swayY = 0.3, lastFade = -1;
+const _look    = new THREE.Vector3();
+const _lookNow = new THREE.Vector3();
+const _aim     = new THREE.Vector3();
 let rafId     = 0;
 let lastFrame = -Infinity;
-let onScreen  = true;
 let settleAt  = performance.now() + 2500;
 
 // Restart the loop if it is idle. With reduced motion it draws briefly, then stops.
 function wake() {
   if (reducedMotion.matches) settleAt = Math.max(settleAt, performance.now() + 600);
-  if (!rafId && onScreen && !document.hidden) rafId = requestAnimationFrame(tick);
+  if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick);
 }
 
 function tick(now) {
-  if (!onScreen || (reducedMotion.matches && now > settleAt)) { rafId = 0; return; }
+  if (reducedMotion.matches && now > settleAt) { rafId = 0; return; }
   rafId = requestAnimationFrame(tick);
-  if (now - lastFrame < 12) return; // motion is per-frame, so cap high-refresh displays
+  // While someone is reading, the dimmed backdrop barely moves: save power.
+  if (heroP > 0.98 && now - lastScroll > 2500 && now - lastFrame < 30) return;
+  // Steps below are tuned for 120 fps; k scales them to the real frame time.
+  // Capped so a stall or returning to the page does not make things jump.
+  const k = Math.min((now - lastFrame) * 0.12, 6);
+  const ease = a => 1 - Math.pow(1 - a, k);
   lastFrame = now;
-  t += 0.008;
+  t += 0.008 * k;
 
   // Orbit sun
   const sa = t * 0.09;
@@ -893,10 +966,10 @@ function tick(now) {
   // Shooting stars
   shootingStars.forEach(ss => {
     if (!ss.active) {
-      ss.timer -= 0.008;
+      ss.timer -= 0.008 * k;
       if (ss.timer <= 0) { spawnShootingStar(ss); ss.timer = 10 + Math.random() * 18; }
     } else {
-      ss.progress += ss.speed * 0.008;
+      ss.progress += ss.speed * 0.008 * k;
       _ssH.copy(ss.pos).addScaledVector(ss.dir, ss.progress);
       _ssT.copy(ss.pos).addScaledVector(ss.dir, Math.max(0, ss.progress - ss.len));
       const head = _ssH, tail = _ssT;
@@ -915,7 +988,7 @@ function tick(now) {
   const holeScale = Math.min(1, Math.max(0.45, camera.aspect / 1.4));
   blackHole.scale.setScalar(holeScale);
   blackHole.position.set(
-    Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 135 * camera.aspect * 0.47 + Math.cos(ba) * 8 * holeScale,
+    HALF_FOV * 135 * camera.aspect * 0.47 + Math.cos(ba) * 8 * holeScale,
     27 + Math.sin(ba * 0.7) * 5, -210
   );
   blackHole.lookAt(camera.position);
@@ -944,14 +1017,8 @@ function tick(now) {
     s.pts.geometry.attributes.position.needsUpdate = true;
   });
 
-  if (pendingJump && now >= pendingJump.at) {
-    location.hash = pendingJump.target;
-    pendingJump = null;
-    focusNode = null;
-  }
-
   if (linePulseT >= 0) {
-    linePulseT += 0.016;
+    linePulseT += 0.016 * k;
     const segment = Math.min(1, Math.floor(linePulseT * 2));
     const localT = (linePulseT * 2) % 1;
     linePulse.position.lerpVectors(
@@ -973,9 +1040,57 @@ function tick(now) {
 
   // Camera parallax + bob
   const bobY = Math.sin(t * 0.4) * 0.14;
-  camera.position.x += (camTargetX - camera.position.x) * 0.06;
-  camera.position.y += (camTargetY * 0.55 + bobY - camera.position.y) * 0.06;
-  camera.lookAt(0, 0, 0);
+  swayX += (camTargetX - swayX) * ease(0.06);
+  swayY += (camTargetY * 0.55 + bobY - swayY) * ease(0.06);
+  heroP += (heroGoal - heroP) * ease(0.09);
+  pageP += (pageGoal - pageP) * ease(0.05);
+
+  if (dive && Math.abs(scrollY - dive.scroll) > 150) endDive(false); // a real scroll, not trackpad drift
+  if (dive && now - dive.start >= DIVE_MS) endDive(true);
+
+  if (dive) {
+    const u = Math.min(1, Math.max(0, (now - dive.start) / DIVE_MS));
+    const push = Math.pow(u, 2.4);
+    camera.position.lerpVectors(dive.from, dive.mesh.position, push * 0.97);
+    _look.lerpVectors(_lookNow, dive.mesh.position, smooth(u * 1.6));
+    camera.fov = BASE_FOV + 38 * push;
+    camera.updateProjectionMatrix();
+    dive.mesh.rotation.y += 0.03 * u * k;
+  } else {
+    const still = reducedMotion.matches;
+    const over  = still ? 0 : smooth(heroP);
+    const out   = still ? 0 : pageP;
+    const lift  = Math.sin(over * Math.PI) * 2.8;
+    camera.position.set(
+      swayX,
+      swayY + lift,
+      baseZ - over * (baseZ + 6) - out * 88
+    );
+    // Look straight ahead, then turn so the black hole sits in the left margin.
+    _look.set(0, lift * 0.55, camera.position.z - baseZ);
+    const turn = smooth(out / 0.4);
+    if (turn > 0) {
+      const dist = camera.position.z - blackHole.position.z;
+      const wide = camera.aspect > 1.2;
+      _aim.copy(blackHole.position);
+      _aim.x += wide ? HALF_FOV * dist * camera.aspect * 0.74 : 0;
+      _aim.sub(camera.position).normalize();
+      _look.sub(camera.position).normalize().lerp(_aim, turn).add(camera.position);
+    }
+    _lookNow.copy(_look);
+  }
+  camera.lookAt(_look);
+
+  // Dim the scene behind text; ease off at the end so the black hole shows.
+  const nextVeil = Math.round((0.8 * smooth(heroP * 1.15)
+    - (camera.aspect > 1.2 ? 0.42 * smooth((pageP - 0.6) / 0.4) : 0)) * 200) / 200;
+  if (nextVeil !== veil) { veil = nextVeil; stage.style.setProperty('--veil', veil); }
+  const labelFade = Math.max(0, 1 - heroP * 4);
+  if (labelFade !== lastFade) {
+    lastFade = labelFade;
+    hero.style.setProperty('--fade', labelFade);
+    hero.classList.toggle('left', labelFade === 0);
+  }
 
   // Star parallax — each layer drifts at its own rate with camera
   starPoints.forEach((pts, i) => {
@@ -989,30 +1104,30 @@ function tick(now) {
 
   // Rotate main meshes
   meshes.forEach((m, i) => {
-    m.rotation.x += SECTIONS[i].rSpeed[0];
-    m.rotation.y += SECTIONS[i].rSpeed[1];
+    m.rotation.x += SECTIONS[i].rSpeed[0] * k;
+    m.rotation.y += SECTIONS[i].rSpeed[1] * k;
   });
 
 
   // Animate rings
   SECTIONS.forEach(s => {
-    s.rings[0].rotation.z += 0.006;
-    s.rings[1].rotation.x += 0.004;
+    s.rings[0].rotation.z += 0.006 * k;
+    s.rings[1].rotation.x += 0.004 * k;
   });
 
   // Counter-rotate inner shapes
-  innerShapes[0].rotation.x -= 0.003;
-  innerShapes[0].rotation.y -= 0.005;
-  innerShapes[1].rotation.x -= 0.004;
-  innerShapes[1].rotation.y -= 0.003;
+  innerShapes[0].rotation.x -= 0.003 * k;
+  innerShapes[0].rotation.y -= 0.005 * k;
+  innerShapes[1].rotation.x -= 0.004 * k;
+  innerShapes[1].rotation.y -= 0.003 * k;
 
   // Comets
   comets.forEach(c => {
     if (!c.active) {
-      c.timer -= 0.008;
+      c.timer -= 0.008 * k;
       if (c.timer <= 0) { spawnComet(c); c.timer = 18 + Math.random() * 22; }
     } else {
-      c.progress += c.speed * 0.008;
+      c.progress += c.speed * 0.008 * k;
       // Move nucleus
       _cometHead.copy(c.pos).addScaledVector(c.dir, c.progress);
       c.nucleus.position.copy(_cometHead);
@@ -1047,10 +1162,10 @@ function tick(now) {
   // Supernovas
   supernovas.forEach(sn => {
     if (!sn.active) {
-      sn.timer -= 0.008;
+      sn.timer -= 0.008 * k;
       if (sn.timer <= 0) { spawnSupernova(sn); sn.timer = 24; } // 24 ≈ 50 s at 60 fps
     } else {
-      sn.progress += 0.008 / 4.5;           // ~4.5 s lifetime
+      sn.progress += 0.008 / 4.5 * k;           // ~4.5 s lifetime
       const p = sn.progress;
 
       // Core flash: spike then fade
@@ -1084,26 +1199,26 @@ function tick(now) {
 
 
   // Rotate Kuiper Belt
-  kuiperBelt.rotation.y += 0.00012;
+  kuiperBelt.rotation.y += 0.00012 * k;
 
   // Animate satellites
   satellites.forEach(sat => {
     const u = sat.userData;
-    u.angle += u.speed * 0.004;
+    u.angle += u.speed * 0.004 * k;
     const c = Math.cos(u.angle), s = Math.sin(u.angle);
     sat.position.set(
       u.center.x + (c * u.u1.x + s * u.u2.x) * u.r,
       u.center.y + (c * u.u1.y + s * u.u2.y) * u.r,
       u.center.z + (c * u.u1.z + s * u.u2.z) * u.r,
     );
-    sat.rotation.y += 0.006;
+    sat.rotation.y += 0.006 * k;
   });
 
   // Reset inner shapes
   innerShapes.forEach((s, i) => {
     s.material.opacity = 0.18;
     scaleV.setScalar(focusNode === meshes[i] ? 1.25 : 1);
-    s.scale.lerp(scaleV, 0.09);
+    s.scale.lerp(scaleV, ease(0.09));
   });
 
   // Reset states
@@ -1111,10 +1226,10 @@ function tick(now) {
     m.material.opacity         = 0.9;
     m.userData.glowMat.opacity = 0.25;
     scaleV.setScalar(m === focusNode ? 1.25 : 1);
-    m.scale.lerp(scaleV, 0.09);
+    m.scale.lerp(scaleV, ease(0.09));
     labelEls[i].classList.remove('active');
     SECTIONS[i].rings.forEach(r => r.material.opacity > 0.04
-      ? (r.material.opacity -= 0.01) : 0);
+      ? (r.material.opacity -= 0.01 * k) : 0);
     accentLights[i].intensity = 0.5;
   });
 
@@ -1124,7 +1239,7 @@ function tick(now) {
       hoveredMesh.userData.glowMat.opacity = 0.4;
       const pulse = Math.sin(t * 5) * 0.025;
       scaleV.setScalar(1.12 + pulse);
-      hoveredMesh.scale.lerp(scaleV, 0.1);
+      hoveredMesh.scale.lerp(scaleV, ease(0.1));
       labelEls[idx].classList.add('active');
       SECTIONS[idx].rings.forEach(r => { r.material.opacity = 0.34 + pulse; });
       accentLights[idx].intensity = 1.8 + pulse * 8;
@@ -1132,7 +1247,7 @@ function tick(now) {
   }
 
   const _cur = hoveredMesh ? 'pointer' : 'default';
-  if (_cur !== _lastCursor) { renderer.domElement.style.cursor = _cur; _lastCursor = _cur; }
+  if (_cur !== _lastCursor) { hero.style.cursor = _cur; _lastCursor = _cur; }
 
   // Label positions
   meshes.forEach((m, i) => {
@@ -1146,7 +1261,7 @@ function tick(now) {
   // Targeting brackets
   if (hoveredMesh) {
     const sp   = toScreen(hoveredMesh.position);
-    const size = Math.max(64, 108 * 9 / camera.position.z);
+    const size = Math.max(64, 108 * 9 / baseZ);
     targetEl.style.left         = (sp.x - size / 2) + 'px';
     targetEl.style.top          = (sp.y - size / 2) + 'px';
     targetEl.style.width        = size + 'px';
@@ -1160,46 +1275,20 @@ function tick(now) {
 
   renderer.render(scene, camera);
 }
+renderer.compile(scene, camera); // avoid hitches when hidden objects first appear
 hero.classList.add('scene-on');
 wake();
 
-new IntersectionObserver(([entry]) => {
-  onScreen = entry.isIntersecting;
-  wake();
-}).observe(hero);
 document.addEventListener('visibilitychange', wake);
 
 // ── Resize ────────────────────────────────────────────────
 new ResizeObserver(() => {
-  if (hero.clientWidth === viewW && hero.clientHeight === viewH) return;
-  viewW = hero.clientWidth;
-  viewH = hero.clientHeight;
+  if (stage.clientWidth === viewW && stage.clientHeight === viewH) return;
+  viewW = stage.clientWidth;
+  viewH = stage.clientHeight;
   renderer.setSize(viewW, viewH);
   fitCamera();
   placeGalaxies();
+  readScroll();
   wake();
-}).observe(hero);
-
-// ── Mouse trail ───────────────────────────────────────────
-let _trailX = -999, _trailY = -999;
-hero.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || reducedMotion.matches) return;
-  const dx = e.clientX - _trailX, dy = e.clientY - _trailY;
-  if (dx*dx + dy*dy < 16) return;
-  _trailX = e.clientX; _trailY = e.clientY;
-  const dot = document.createElement('div');
-  dot.style.cssText = `
-    position:fixed;
-    left:${e.clientX}px;
-    top:${e.clientY}px;
-    width:7px; height:7px;
-    border-radius:50%;
-    background:#d0eaff;
-    box-shadow:0 0 8px 3px rgba(140,200,255,0.7);
-    pointer-events:none;
-    z-index:9999;
-    animation:trailFade 0.6s ease-out forwards;
-  `;
-  document.body.appendChild(dot);
-  dot.addEventListener('animationend', () => dot.remove());
-});
+}).observe(stage);

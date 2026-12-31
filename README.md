@@ -6,6 +6,7 @@ Static site with no build step. Pushing to `main` deploys it to GitHub Pages.
 
 - `index.html`: all page content
 - `style.css`: styles
-- `scene.js`: the Three.js hero scene. It is decorative, and the page works without it.
+- `page.js`: nav highlight, entrances and hover light
+- `scene.js`: the Three.js scene behind the page. It is decorative, and the page works without it.
 
 Run locally with `python3 -m http.server`, then open http://localhost:8000.
