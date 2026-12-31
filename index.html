@@ -1,1769 +1,265 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { font-size: 18px; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swarup Panda | Software Engineer</title>
+  <meta name="description" content="Swarup Panda is a software engineer working on Kubernetes reliability, distributed systems and cross-platform mobile apps. MS Computer Science, University of Colorado Boulder.">
+  <link rel="canonical" href="https://swaruppanda11.github.io/Portfolio-Website/">
+  <meta name="theme-color" content="#000000">
 
-    body {
-      background: #000;
-      overflow: hidden;
-      font-family: 'Courier New', monospace;
-      color: #fff;
-    }
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Swarup Panda | Software Engineer">
+  <meta property="og:description" content="Kubernetes reliability, distributed systems and cross-platform mobile apps.">
+  <meta property="og:url" content="https://swaruppanda11.github.io/Portfolio-Website/">
+  <meta property="og:image" content="https://swaruppanda11.github.io/Portfolio-Website/og.jpg">
+  <meta property="og:image:alt" content="Swarup Panda's name over a 3D space scene">
+  <meta name="twitter:card" content="summary_large_image">
 
-    canvas { display: block; }
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css">
 
-    /* Vignette overlay */
-    body::after {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(ellipse at center, transparent 38%, rgba(0,0,0,0.78) 100%);
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    /* Scanlines */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background: repeating-linear-gradient(
-        0deg, transparent, transparent 3px,
-        rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px
-      );
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    /* Viewport frame */
-    #frame {
-      position: fixed;
-      inset: 18px;
-      border: 1px solid #273449;
-      pointer-events: none;
-      z-index: 9;
-    }
-    /* Corner ticks */
-    #frame::before, #frame::after {
-      content: '';
-      position: absolute;
-      width: 8px;
-      height: 8px;
-    }
-    #frame::before {
-      top: -1px; left: -1px;
-      border-top: 1px solid #52617a; border-left: 1px solid #52617a;
-    }
-    #frame::after {
-      bottom: -1px; right: -1px;
-      border-bottom: 1px solid #52617a; border-right: 1px solid #52617a;
-    }
-
-    /* HUD text */
-    .hud {
-      position: fixed;
-      font-size: 0.65rem;
-      letter-spacing: 0.2em;
-      color: #9aa8bd;
-      z-index: 11;
-      pointer-events: none;
-      line-height: 1.8;
-    }
-    #hud-tl { top: 30px; left: 30px; }
-    #hud-tr { top: 30px; right: 30px; text-align: right; }
-    #hud-bl { bottom: 30px; left: 30px; }
-    #hud-br { bottom: 30px; right: 30px; text-align: right; }
-
-    /* Hero */
-    #hero {
-      position: fixed;
-      top: 52px;
-      left: 50%;
-      transform: translateX(-50%);
-      text-align: center;
-      z-index: 10;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 1.2s ease 0.3s;
-    }
-    #hero.visible { opacity: 1; }
-    #hero h1 {
-      font-family: 'Orbitron', 'Courier New', monospace;
-      font-size: clamp(1.9rem, 4.5vw, 3.2rem);
-      font-weight: 400;
-      letter-spacing: 0.45em;
-      text-indent: 0.45em;
-    }
-    #hero p {
-      margin-top: 10px;
-      font-size: 0.72rem;
-      letter-spacing: 0.3em;
-      color: #aab7c9;
-    }
-
-    /* Hint */
-    #hint {
-      position: fixed;
-      bottom: 44px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 0.65rem;
-      letter-spacing: 0.25em;
-      color: #9aa8bd;
-      z-index: 10;
-      pointer-events: none;
-      transition: opacity 0.5s;
-      animation: blink 3.5s ease-in-out infinite;
-    }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
-    @keyframes trailFade {
-      0%   { opacity: 0.8; transform: translate(-50%,-50%) scale(1);   }
-      100% { opacity: 0;   transform: translate(-50%,-50%) scale(0.15); }
-    }
-
-    /* Labels */
-    #labels {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 6;
-    }
-    .obj-label {
-      position: absolute;
-      font-size: 0.82rem;
-      letter-spacing: 0.3em;
-      color: #9aa8bd;
-      transform: translate(-50%, 0);
-      transition: color 0.25s, opacity 0.25s;
-      white-space: nowrap;
-    }
-    .obj-label.active { color: #fff; }
-
-    /* Targeting brackets */
-    #target {
-      position: fixed;
-      pointer-events: none;
-      z-index: 8;
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    #target.show { opacity: 1; }
-    .brk {
-      position: absolute;
-      width: 13px;
-      height: 13px;
-    }
-    .brk-tl { top:0; left:0;
-      border-top: 1px solid var(--target-color, rgba(255,255,255,0.45));
-      border-left: 1px solid var(--target-color, rgba(255,255,255,0.45)); }
-    .brk-tr { top:0; right:0;
-      border-top: 1px solid var(--target-color, rgba(255,255,255,0.45));
-      border-right: 1px solid var(--target-color, rgba(255,255,255,0.45)); }
-    .brk-bl { bottom:0; left:0;
-      border-bottom: 1px solid var(--target-color, rgba(255,255,255,0.45));
-      border-left: 1px solid var(--target-color, rgba(255,255,255,0.45)); }
-    .brk-br { bottom:0; right:0;
-      border-bottom: 1px solid var(--target-color, rgba(255,255,255,0.45));
-      border-right: 1px solid var(--target-color, rgba(255,255,255,0.45)); }
-    #target-lbl {
-      position: absolute;
-      bottom: -20px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 0.6rem;
-      letter-spacing: 0.2em;
-      color: var(--target-color, rgba(255,255,255,0.35));
-      white-space: nowrap;
-      animation: blink 1.4s ease-in-out infinite;
-    }
-
-    /* Panel */
-    #panel {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0.93);
-      width: 520px;
-      max-width: 92vw;
-      max-height: 78vh;
-      overflow-y: auto;
-      background: rgba(2, 2, 2, 0.9);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid #33435e;
-      padding: 48px 44px 44px;
-      z-index: 30;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease, transform 0.3s ease;
-    }
-    #panel.open {
-      opacity: 1;
-      pointer-events: all;
-      transform: translate(-50%, -50%) scale(1);
-    }
-    /* Panel top accent line */
-    #panel-accent {
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #6c87ad, transparent);
-    }
-    #panel-title {
-      font-size: 0.78rem;
-      letter-spacing: 0.42em;
-      margin-bottom: 34px;
-      color: #bbb;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-    #panel-title::before {
-      content: '';
-      display: inline-block;
-      width: 16px;
-      height: 1px;
-      background: #444;
-      flex-shrink: 0;
-    }
-    #panel-body { font-size: 0.9rem; line-height: 2; color: #c0cad8; }
-    #close-btn {
-      position: absolute;
-      top: 20px;
-      right: 24px;
-      padding: 0;
-      border: 0;
-      background: none;
-      font-family: inherit;
-      font-size: 0.65rem;
-      letter-spacing: 0.2em;
-      color: #555;
-      cursor: pointer;
-      user-select: none;
-      transition: color 0.2s;
-    }
-    #close-btn:hover { color: #fff; }
-    #close-btn:focus-visible { color: #fff; outline: 1px solid #52617a; outline-offset: 4px; }
-
-    /* Scrollbar */
-    #panel::-webkit-scrollbar { width: 1px; }
-    #panel::-webkit-scrollbar-track { background: transparent; }
-    #panel::-webkit-scrollbar-thumb { background: #1e1e1e; }
-
-    /* Skill bars */
-    .skill-row {
-      display: grid;
-      grid-template-columns: 110px 1fr 34px;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    .skill-name { color: #c0cad8; font-size: 0.78rem; letter-spacing: 0.08em; }
-    .bar-track { height: 1px; background: #33435e; }
-    .bar-fill {
-      height: 1px;
-      background: #fff;
-      width: 0;
-      transition: width 1s cubic-bezier(0.4,0,0.2,1);
-    }
-    .skill-pct { font-size: 0.65rem; color: #9aa8bd; text-align: right; }
-
-    /* Projects carousel */
-    .proj-slide { display: none; }
-    .proj-slide.active { display: block; animation: proj-fade 0.28s ease; }
-    @keyframes proj-fade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-    .proj-num { font-size: 0.65rem; color: #9aa8bd; letter-spacing: 0.15em; margin-bottom: 14px; }
-    .project-name { color: #ddd; margin-bottom: 12px; font-size: 1.0rem; letter-spacing: 0.04em; }
-    .project-desc { color: #b5c1d2; font-size: 0.84rem; line-height: 1.9; }
-    .project-tags { margin-top: 14px; color: #8fa0b8; font-size: 0.65rem; letter-spacing: 0.15em; }
-    .proj-nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 34px;
-      padding-top: 22px;
-      border-top: 1px solid #33435e;
-    }
-    .proj-arrow {
-      background: none;
-      border: none;
-      color: #444;
-      font-size: 0.65rem;
-      letter-spacing: 0.22em;
-      cursor: pointer;
-      padding: 0;
-      font-family: inherit;
-      transition: color 0.2s;
-    }
-    .proj-arrow:hover { color: #ccc; }
-    .proj-dots { display: flex; gap: 8px; align-items: center; }
-    .proj-dot { width: 3px; height: 3px; border-radius: 50%; background: #2a2a2a; transition: background 0.2s; }
-    .proj-dot.active { background: #777; }
-
-    /* Contact */
-    .contact-row {
-      display: grid;
-      grid-template-columns: 90px 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
-      align-items: center;
-    }
-    .contact-label { color: #9aa8bd; font-size: 0.72rem; letter-spacing: 0.2em; }
-    .contact-val { color: #999; font-size: 0.86rem; }
-    .contact-val a { color: #999; text-decoration: none; transition: color 0.2s; }
-    .contact-val a:hover { color: #fff; }
-
-    /* Pull tab */
-    #about-drawer {
-      position: fixed;
-      top: 50%; left: 20px;
-      width: min(248px, calc(100vw - 52px));
-      z-index: 20;
-      transform: translate(calc(-100% - 20px), -50%);
-      transition: transform 0.5s cubic-bezier(0.2,0.8,0.2,1);
-    }
-    #about-drawer.open { transform: translate(0, -50%); }
-    #about-tab {
-      position: absolute;
-      top: 50%;
-      left: 100%;
-      transform: translateY(-50%);
-      z-index: 21;
-      font-family: inherit;
-      writing-mode: vertical-rl;
-      text-orientation: mixed;
-      font-size: 0.72rem;
-      letter-spacing: 0.3em;
-      color: #9aa8bd;
-      padding: 14px 7px;
-      border: 1px solid #33435e;
-      border-left: none;
-      border-radius: 0 10px 10px 0;
-      background: rgba(3,7,15,0.82);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      cursor: pointer;
-      user-select: none;
-      transition: color 0.2s;
-    }
-    #about-drawer.open #about-tab { color: #c0cad8; }
-    #about-tab:hover { color: #aaa; }
-
-    #about-sidebar {
-      position: relative;
-      width: 100%;
-      height: min(720px, calc(100vh - 80px));
-      overflow-y: auto;
-      background: rgba(3,7,15,0.82);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(138,169,220,0.38);
-      border-radius: 20px;
-      box-shadow: 0 28px 70px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 42px rgba(95,138,255,0.04);
-      pointer-events: all;
-      display: flex;
-      flex-direction: column;
-      padding: 52px 28px 36px;
-      gap: 0;
-    }
-    #about-sidebar::before, #about-sidebar::after {
-      content: '';
-      position: absolute;
-      left: 0; right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #52617a, transparent);
-    }
-    #about-sidebar::before { top: 0; }
-    #about-sidebar::after  { bottom: 0; }
-    .sb-tick { position: absolute; width: 7px; height: 7px; }
-    .sb-tick-tl { top: 18px; left: 18px; border-top: 1px solid #2a2a2a; border-left: 1px solid #2a2a2a; }
-    .sb-tick-br { bottom: 18px; right: 18px; border-bottom: 1px solid #2a2a2a; border-right: 1px solid #2a2a2a; }
-    .sb-label { font-size: 0.56rem; letter-spacing: 0.35em; color: #8fa0b8; margin-bottom: 8px; margin-top: 28px; }
-    .sb-label:first-of-type { margin-top: 0; }
-    .sb-value { font-size: 0.76rem; letter-spacing: 0.06em; color: #c0cad8; line-height: 1.9; }
-    .sb-value.bright { color: #bbb; }
-    .sb-value.dim    { color: #8fa0b8; font-size: 0.68rem; }
-    .sb-divider { height: 1px; background: #33435e; margin: 22px 0; }
-    .sb-status { display: flex; align-items: center; gap: 8px; font-size: 0.62rem; letter-spacing: 0.18em; color: #3a7a4a; }
-    .sb-dot { width: 5px; height: 5px; border-radius: 50%; background: #3d8f52; animation: pulse-dot 2.5s ease-in-out infinite; flex-shrink: 0; }
-    @keyframes pulse-dot { 0%,100%{opacity:1;box-shadow:0 0 4px #3d8f52} 50%{opacity:0.4;box-shadow:none} }
-    .sb-bio { margin-top: 24px; font-size: 0.68rem; line-height: 2; color: #383838; letter-spacing: 0.04em; }
-    .sb-footer { margin-top: auto; font-size: 0.54rem; letter-spacing: 0.25em; color: #222; }
-  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Swarup Panda",
+    "url": "https://swaruppanda11.github.io/Portfolio-Website/",
+    "jobTitle": "Software Engineer",
+    "email": "mailto:swaruppanda@hotmail.com",
+    "affiliation": { "@type": "CollegeOrUniversity", "name": "University of Colorado Boulder" },
+    "sameAs": [
+      "https://github.com/swaruppanda11",
+      "https://www.linkedin.com/in/swarup-panda-1a3a4b1a8/",
+      "https://scholar.google.com/citations?user=BMjvsnwAAAAJ"
+    ]
+  }
+  </script>
+  <script type="importmap">
+  { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.min.js" } }
+  </script>
+  <script type="module" src="scene.js"></script>
 </head>
 <body>
+<a class="skip" href="#about">Skip to content</a>
 
-<div id="frame"></div>
+<header class="site-nav">
+  <a class="brand" href="#hero" aria-label="Swarup Panda, back to top">SP</a>
+  <nav aria-label="Main">
+    <a href="#about">About</a>
+    <a href="#experience">Experience</a>
+    <a href="#projects">Projects</a>
+    <a href="#publications">Publications</a>
+    <a href="#skills">Skills</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
 
-<!-- About sidebar -->
-<div id="about-drawer">
-<button id="about-tab" type="button" aria-controls="about-sidebar" aria-expanded="false">ABOUT</button>
-<div id="about-sidebar">
-  <div class="sb-tick sb-tick-tl"></div>
-  <div class="sb-tick sb-tick-br"></div>
-
-  <div class="sb-label">ENTITY</div>
-  <div class="sb-value bright">SWARUP PANDA</div>
-  <div class="sb-value dim">SOFTWARE ENGINEER</div>
-
-  <div class="sb-divider"></div>
-
-  <div class="sb-label">CURRENT MISSION</div>
-  <div class="sb-value bright">M.S. Computer Science</div>
-  <div class="sb-value">Univ. of Colorado Boulder</div>
-  <div class="sb-value dim">2025 — 2027</div>
-
-  <div class="sb-label">PRIOR MISSION</div>
-  <div class="sb-value">B.Tech · CS &amp; AI/ML</div>
-  <div class="sb-value dim">SRM IST · GPA 8.31 · 2020–2024</div>
-
-  <div class="sb-divider"></div>
-
-  <div class="sb-label">COORDINATES</div>
-  <div class="sb-value">Boulder, CO · USA</div>
-
-  <div class="sb-label">SPECIALISATION</div>
-  <div class="sb-value">Cloud · DevOps · Agentic AI</div>
-
-  <div class="sb-divider"></div>
-
-  <div class="sb-label">STATUS</div>
-  <div class="sb-status"><span class="sb-dot"></span>OPEN TO OPPORTUNITIES</div>
-
-  <div class="sb-bio">
-    Systems-minded engineer passionate about cloud-native infrastructure, distributed systems, and the intersection of DevOps and AI.
+<section id="hero" aria-label="Introduction">
+  <div class="intro">
+    <h1>Swarup Panda</h1>
+    <p>Software engineer: cloud infrastructure and cross-platform mobile</p>
   </div>
 
-  <div class="sb-footer">// SYS.PROFILE · v1.0</div>
-</div>
-</div>
-
-<div class="hud" id="hud-tl">SYS // ONLINE<br>3 NODES ACTIVE</div>
-<div class="hud" id="hud-tr">PORTFOLIO // v1.0<br>2026</div>
-<div class="hud" id="hud-bl">CAM // <span id="cam-x">+0.00</span> <span id="cam-y">+0.00</span></div>
-<div class="hud" id="hud-br">INTERACTIVE<br>ENVIRONMENT</div>
-
-<div id="hero">
-  <h1>SWARUP PANDA</h1>
-  <p>DEVOPS &nbsp;·&nbsp; CLOUD &nbsp;·&nbsp; AGENTIC AI</p>
-</div>
-
-<div id="hint">HOVER &amp; CLICK TO EXPLORE</div>
-
-<div id="labels"></div>
-
-<div id="target">
-  <div class="brk brk-tl"></div>
-  <div class="brk brk-tr"></div>
-  <div class="brk brk-bl"></div>
-  <div class="brk brk-br"></div>
-  <div id="target-lbl">SELECT</div>
-</div>
-
-<div id="panel" inert>
-  <div id="panel-accent"></div>
-  <button id="close-btn" type="button" aria-label="Close panel">ESC</button>
-  <div id="panel-title"></div>
-  <div id="panel-body"></div>
-</div>
-
-<script type="importmap">
-  { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-</script>
-<script type="module">
-import * as THREE from 'three';
-
-// ── Renderer ──────────────────────────────────────────────
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0x000000);
-document.body.prepend(renderer.domElement);
-
-// ── Scene / Camera ────────────────────────────────────────
-const scene  = new THREE.Scene();
-scene.fog    = new THREE.FogExp2(0x000000, 0.042);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 300);
-camera.position.set(0, 0.3, 9);
-
-// ── Lights ────────────────────────────────────────────────
-scene.add(new THREE.AmbientLight(0xffffff, 0.14));
-
-const sunLight = new THREE.DirectionalLight(0xfff5d0, 1.8);
-sunLight.position.set(4, 8, 5);
-scene.add(sunLight);
-
-// ── Sun visual ────────────────────────────────────────────
-const sunSphere = new THREE.Mesh(
-  new THREE.SphereGeometry(0.55, 32, 32),
-  new THREE.ShaderMaterial({
-    fog: false,
-    vertexShader: `
-      varying vec3 vNormal;
-      varying vec3 vViewDir;
-      void main() {
-        vNormal  = normalize(normalMatrix * normal);
-        vec4 mv  = modelViewMatrix * vec4(position, 1.0);
-        vViewDir = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
-      }
-    `,
-    fragmentShader: `
-      varying vec3 vNormal;
-      varying vec3 vViewDir;
-      void main() {
-        float d   = clamp(dot(vNormal, vViewDir), 0.0, 1.0);
-        vec3 core = vec3(1.00, 0.98, 0.88); // bright white-yellow centre
-        vec3 mid  = vec3(1.00, 0.70, 0.08); // orange-yellow
-        vec3 limb = vec3(0.82, 0.16, 0.02); // deep red at edge
-        vec3 col  = d > 0.5
-          ? mix(mid,  core, (d - 0.5) * 2.0)
-          : mix(limb, mid,  d * 2.0);
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  })
-);
-scene.add(sunSphere);
-// Halo layers — colour shifts from yellow-orange outward to deep red
-[
-  { r: 1.8, color: 0xffcc33, op: 0.09 },
-  { r: 2.8, color: 0xff7700, op: 0.05 },
-  { r: 4.5, color: 0xff2200, op: 0.02 },
-].forEach(({ r, color, op }) => {
-  sunSphere.add(new THREE.Mesh(
-    new THREE.SphereGeometry(r, 12, 12),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, fog: false })
-  ));
-});
-
-// Per-section accent lights — positioned later
-const ACCENT_COLORS = [0xff99aa, 0xaaccff, 0x2db87a];
-const accentLights  = ACCENT_COLORS.map(c => {
-  const l = new THREE.PointLight(c, 0.5, 10);
-  scene.add(l);
-  return l;
-});
-
-// ── Grid ──────────────────────────────────────────────────
-const gridHelper = new THREE.GridHelper(80, 80, 0x18243a, 0x111a2a);
-gridHelper.position.y = -3.4;
-scene.add(gridHelper);
-
-// ── Section definitions ───────────────────────────────────
-const SECTIONS = [
-  {
-    label:    'SKILLS',
-    geo:      new THREE.IcosahedronGeometry(0.92, 2),
-    pos:      [-4.0, 0, -0.55],
-    rSpeed:   [0.002, 0.003],
-    ringCol:  ACCENT_COLORS[0],
-    panel:    buildSkills,
-  },
-  {
-    label:    'PROJECTS',
-    geo:      new THREE.OctahedronGeometry(0.92, 2),
-    pos:      [0, 0.15, 0.35],
-    rSpeed:   [0.0025, 0.002],
-    ringCol:  ACCENT_COLORS[1],
-    panel:    buildProjects,
-  },
-  {
-    label:    'CONTACT',
-    geo:      new THREE.TorusGeometry(0.62, 0.21, 7, 14),
-    pos:      [4.0, -0.08, -0.35],
-    rSpeed:   [0.0015, 0.0035],
-    ringCol:  ACCENT_COLORS[2],
-    panel:    buildContact,
-  },
-];
-
-// ── Main meshes ───────────────────────────────────────────
-const meshes = SECTIONS.map((s, i) => {
-  const mat  = new THREE.MeshStandardMaterial({
-    color:       s.ringCol,
-    emissive:    s.ringCol,
-    emissiveIntensity: 0.09,
-    wireframe:   true,
-    transparent: true,
-    opacity:     0,
-  });
-  const mesh = new THREE.Mesh(s.geo, mat);
-  mesh.position.set(...s.pos);
-  mesh.userData.section = s;
-  mesh.userData.idx     = i;
-  scene.add(mesh);
-
-  // Glow layer — slightly larger copy to simulate line thickness
-  const glowMat = new THREE.MeshStandardMaterial({
-    color: s.ringCol, emissive: s.ringCol, emissiveIntensity: 0.07,
-    wireframe: true, transparent: true, opacity: 0,
-    blending: THREE.AdditiveBlending, depthWrite: false,
-  });
-  const glow = new THREE.Mesh(s.geo, glowMat);
-  glow.scale.setScalar(1.045);
-  mesh.add(glow);
-  mesh.userData.glowMat = glowMat;
-
-  // place accent light at this node
-  accentLights[i].position.set(...s.pos);
-
-  return mesh;
-});
-
-// ── Inner detail shapes (Skills & Projects only) ──────────
-const innerShapes = [
-  new THREE.IcosahedronGeometry(0.48, 0),
-  new THREE.OctahedronGeometry(0.48, 0),
-].map((geo, i) => {
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-    color:       SECTIONS[i].ringCol,
-    wireframe:   true,
-    transparent: true,
-    opacity:     0.18,
-  }));
-  mesh.position.set(...SECTIONS[i].pos);
-  scene.add(mesh);
-  return mesh;
-});
-
-// ── Orbit rings ───────────────────────────────────────────
-SECTIONS.forEach(s => {
-  const mkRing = (radius, tube, rotX, rotZ, opacity) => {
-    const m = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, tube, 4, 56),
-      new THREE.MeshBasicMaterial({ color: s.ringCol, transparent: true, opacity })
-    );
-    m.position.set(...s.pos);
-    m.rotation.x = rotX;
-    m.rotation.z = rotZ;
-    scene.add(m);
-    return m;
-  };
-  s.rings = [
-    mkRing(1.52, 0.006, Math.PI * 0.35, 0,            0.13),
-    mkRing(1.72, 0.005, 0,              Math.PI * 0.2, 0.09),
-  ];
-});
-
-
-// ── Mini satellites ───────────────────────────────────────
-const satellites = [];
-SECTIONS.forEach(s => {
-  for (let j = 0; j < 3; j++) {
-    const sat = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.07, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.45 })
-    );
-
-    // Random orbital plane via two perpendicular basis vectors
-    const theta = Math.random() * Math.PI * 2;
-    const phi   = Math.acos(2 * Math.random() - 1);
-    const u1 = new THREE.Vector3(
-      Math.sin(phi) * Math.cos(theta),
-      Math.sin(phi) * Math.sin(theta),
-      Math.cos(phi)
-    ).normalize();
-    const ref = Math.abs(u1.y) < 0.9
-      ? new THREE.Vector3(0, 1, 0)
-      : new THREE.Vector3(1, 0, 0);
-    const u2 = new THREE.Vector3().crossVectors(u1, ref).normalize();
-
-    sat.userData = {
-      center: new THREE.Vector3(...s.pos),
-      angle:  Math.random() * Math.PI * 2,
-      r:      1.4 + Math.random() * 0.7,
-      speed:  (0.18 + Math.random() * 0.38) * (Math.random() < 0.5 ? 1 : -1),
-      u1, u2,
-    };
-    scene.add(sat);
-    satellites.push(sat);
-  }
-});
-
-// ── Connection line ───────────────────────────────────────
-const lineGeo = new THREE.BufferGeometry().setFromPoints(
-  SECTIONS.map(s => new THREE.Vector3(...s.pos))
-);
-const connectionMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.04 });
-scene.add(new THREE.Line(lineGeo, connectionMat));
-const linePulse = new THREE.Mesh(
-  new THREE.SphereGeometry(0.075, 12, 12),
-  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })
-);
-linePulse.visible = false;
-scene.add(linePulse);
-
-// ── Particles ─────────────────────────────────────────────
-const pArr = new Float32Array(1600 * 3);
-for (let i = 0; i < pArr.length; i++) pArr[i] = (Math.random() - 0.5) * 55;
-const pGeo = new THREE.BufferGeometry();
-pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
-scene.add(new THREE.Points(pGeo,
-  new THREE.PointsMaterial({ color: 0xffffff, size: 0.022, transparent: true, opacity: 0.28 })
-));
-
-// ── Stars (background, fog-independent) ───────────────────
-// The final layer sits near the nodes, so its depth supplies the parallax.
-const starParallax = [0.08, 0.2, 0.35, 0.6, 0.85, 0];
-const starLayers = [
-  { count: 2500, size: 1.4, baseOp: 0.72, speed: 0.35, phase: 0.00 },
-  { count:  500, size: 1.0, baseOp: 0.60, speed: 0.50, phase: 1.05 },
-  { count: 1200, size: 0.9, baseOp: 0.50, speed: 0.65, phase: 2.09 },
-  { count:  360, size: 1.6, baseOp: 0.72, speed: 0.40, phase: 3.14 },
-  { count:  600, size: 2.1, baseOp: 0.95, speed: 0.22, phase: 4.19 },
-  { count:  240, size: 1.4, baseOp: 0.45, speed: 0.40, phase: 5.20, near: true },
-];
-
-// Star spectral colour palette (weighted toward white)
-function starColor() {
-  const r = Math.random();
-  if (r < 0.55) return [1.00, 1.00, 1.00];               // white
-  if (r < 0.70) return [0.72, 0.82, 1.00];               // blue-white (O/B)
-  if (r < 0.82) return [1.00, 0.95, 0.78];               // warm yellow (G)
-  if (r < 0.92) return [1.00, 0.80, 0.45];               // orange (K)
-  return              [1.00, 0.55, 0.35];                 // red (M)
-}
-
-const starMats   = [];
-const starPoints = [];   // stored for parallax animation
-
-starLayers.forEach((sl, li) => {
-  const pos = new Float32Array(sl.count * 3);
-  const col = new Float32Array(sl.count * 3);
-  for (let i = 0; i < sl.count; i++) {
-    if (sl.near) {
-      pos[i*3]   = (Math.random() - 0.5) * 70;
-      pos[i*3+1] = (Math.random() - 0.5) * 42;
-      pos[i*3+2] = -14 - Math.random() * 16;
-    } else {
-      const theta = Math.random() * Math.PI * 2;
-      const phi   = Math.acos(2 * Math.random() - 1);
-      const r    = 110 + Math.random() * 60;
-      pos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
-      pos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
-      pos[i*3+2] = r * Math.cos(phi);
-    }
-    const [cr, cg, cb] = starColor();
-    col[i*3] = cr; col[i*3+1] = cg; col[i*3+2] = cb;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color',    new THREE.BufferAttribute(col, 3));
-  const mat = new THREE.PointsMaterial({
-    vertexColors: true,
-    size: sl.size,
-    sizeAttenuation: false,
-    transparent: true,
-    opacity: sl.baseOp,
-    fog: false,
-  });
-  const pts = new THREE.Points(geo, mat);
-  scene.add(pts);
-  starPoints.push(pts);
-  starMats.push({ mat, pts, baseOp: sl.baseOp, speed: sl.speed, phase: sl.phase, pos, basePos: pos.slice() });
-});
-
-// ── Black hole / gravitational lens ──────────────────────
-const blackHoleTexture = new THREE.TextureLoader().load('black-hole.png');
-blackHoleTexture.colorSpace = THREE.SRGBColorSpace;
-
-const blackHole = new THREE.Mesh(
-  new THREE.PlaneGeometry(56, 28),
-  new THREE.MeshBasicMaterial({
-    map: blackHoleTexture,
-    transparent: true, depthWrite: false, fog: false,
-  })
-);
-blackHole.renderOrder = -2;
-scene.add(blackHole);
-
-// Animated gas sits on top of the static lens; only this smaller texture changes.
-const flowCanvas = document.createElement('canvas');
-flowCanvas.width = 768;
-flowCanvas.height = 384;
-const flow = flowCanvas.getContext('2d');
-const flowTexture = new THREE.CanvasTexture(flowCanvas);
-const flowingGas = new THREE.Mesh(
-  blackHole.geometry,
-  new THREE.MeshBasicMaterial({
-    map: flowTexture, transparent: true, blending: THREE.AdditiveBlending,
-    depthWrite: false, fog: false,
-  })
-);
-flowingGas.renderOrder = -1;
-blackHole.add(flowingGas);
-
-function drawFlow(seconds) {
-  flow.setTransform(1, 0, 0, 1, 0, 0);
-  flow.clearRect(0, 0, 768, 384);
-  flow.translate(384, 192);
-  flow.scale(0.75, 0.75);
-  flow.shadowColor = '#ff7426';
-  flow.shadowBlur = 10;
-  for (let i = 0; i < 44; i++) {
-    const x = ((i * 173 + seconds * (30 + i % 5 * 10)) % 1040) - 520;
-    const lane = (i % 9 - 4) * 4;
-    const y = 34 - x * 0.074 + lane * (1 - Math.abs(x) / 700);
-    flow.beginPath();
-    flow.moveTo(x, y);
-    flow.quadraticCurveTo(x + 20, y - 2, x + 48, y - 3.5);
-    flow.strokeStyle = x > 15 ? '#ffe6a0' : '#ff7026';
-    flow.globalAlpha = Math.max(0, Math.min(0.65, (490 - Math.abs(x)) / 85)) * (0.5 + i % 4 * 0.15);
-    flow.lineWidth = i % 6 === 0 ? 2.5 : 1.2;
-    flow.stroke();
-  }
-  for (let i = 0; i < 15; i++) {
-    const a = Math.PI + ((i * 0.71 + seconds * 0.32) % Math.PI);
-    flow.beginPath();
-    flow.ellipse(0, 6, 136 + i % 4 * 3, 95 + i % 4 * 2, 0, a, a + 0.1);
-    flow.strokeStyle = Math.cos(a) > 0 ? '#ffe5a1' : '#ff762b';
-    flow.globalAlpha = 0.25 + i % 3 * 0.13;
-    flow.lineWidth = 1.8;
-    flow.stroke();
-  }
-  flow.globalAlpha = 1;
-  flowTexture.needsUpdate = true;
-}
-drawFlow(0);
-
-// ── International Space Station ──────────────────────────
-const iss = new THREE.Group();
-iss.scale.setScalar(0.8);
-const issHull = new THREE.MeshBasicMaterial({ color: 0xc4c9ce, fog: false });
-const issTruss = new THREE.MeshBasicMaterial({ color: 0x707b86, fog: false });
-const issFrame = new THREE.MeshBasicMaterial({ color: 0x9b673c, fog: false });
-const issSolar = new THREE.MeshBasicMaterial({ color: 0x182b55, fog: false });
-function addIssPart(geometry, material, x = 0, y = 0, z = 0) {
-  const part = new THREE.Mesh(geometry, material);
-  part.position.set(x, y, z);
-  iss.add(part);
-  return part;
-}
-addIssPart(new THREE.BoxGeometry(5.9, 0.09, 0.12), issTruss);
-addIssPart(new THREE.CylinderGeometry(0.24, 0.24, 1.7, 10), issHull, 0, 0, 0.16);
-addIssPart(new THREE.CylinderGeometry(0.22, 0.22, 1.7, 10), issHull, 0, 0, 0.12).rotation.z = Math.PI / 2;
-for (const x of [-0.9, 0.9]) addIssPart(new THREE.BoxGeometry(0.55, 0.5, 0.45), issHull, x, 0, 0.12);
-const solarFrameGeo = new THREE.BoxGeometry(0.7, 1.42, 0.03);
-const solarCellGeo = new THREE.BoxGeometry(0.64, 1.36, 0.04);
-for (const x of [-2.7, -1.95, 1.95, 2.7]) {
-  for (const y of [-1.05, 1.05]) {
-    addIssPart(solarFrameGeo, issFrame, x, y, -0.03);
-    addIssPart(solarCellGeo, issSolar, x, y, 0);
-  }
-}
-scene.add(iss);
-
-
-// ── Space features ────────────────────────────────────────
-// Helper: random point on the background sphere
-function rndBgPos(rMin = 108, rMax = 158) {
-  const th = Math.random() * Math.PI * 2;
-  const ph = Math.acos(2 * Math.random() - 1);
-  const r  = rMin + Math.random() * (rMax - rMin);
-  return new THREE.Vector3(
-    r * Math.sin(ph) * Math.cos(th),
-    r * Math.sin(ph) * Math.sin(th),
-    r * Math.cos(ph)
-  );
-}
-// Helper: random perpendicular basis for a plane
-function rndBasis() {
-  const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
-  const u1 = new THREE.Vector3(Math.sin(ph)*Math.cos(th), Math.sin(ph)*Math.sin(th), Math.cos(ph)).normalize();
-  const ref = Math.abs(u1.y) < 0.9 ? new THREE.Vector3(0,1,0) : new THREE.Vector3(1,0,0);
-  const u2 = new THREE.Vector3().crossVectors(u1, ref).normalize();
-  const u3 = new THREE.Vector3().crossVectors(u1, u2).normalize();
-  return { u1, u2, u3 };
-}
-
-// — Star clusters (globular, warm yellow-white) —
-for (let c = 0; c < 4; c++) {
-  const cen   = rndBgPos();
-  const count = 70 + Math.floor(Math.random() * 60);
-  const arr   = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const sp = 1.5 + Math.random() * 2.5;
-    const u  = (Math.random()-0.5)*sp, v = (Math.random()-0.5)*sp, w = (Math.random()-0.5)*sp*0.6;
-    arr[i*3] = cen.x+u; arr[i*3+1] = cen.y+v; arr[i*3+2] = cen.z+w;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
-    color: 0xfff5cc, size: 1.6, sizeAttenuation: false,
-    transparent: true, opacity: 0.72, fog: false,
-  })));
-}
-
-// — Distant galaxies: face-on spiral, inclined spiral, edge-on disk —
-const galaxySites = [[-0.78, 0.58], [-0.68, -0.62], [0.76, 0.54]];
-const galaxyColors = [0x91a5c1, 0xaaa2bb, 0xb7aba3];
-const galaxyShapes = [
-  { arms: 2, outer: 7,   core: 1.5, twist: 0.85, diskY: 0.9,  coreY: 0.9,  roll: 0.15, tilt: 0.1 },
-  { arms: 3, outer: 5.5, core: 1.1, twist: 1.1,  diskY: 0.65, coreY: 0.8,  roll: -0.6, tilt: 0.35 },
-  { arms: 0, outer: 8,   core: 1.4, twist: 0,    diskY: 0.12, coreY: 0.45, roll: 0.45, tilt: 0 },
-];
-const galaxyDepth = 180;
-const galaxyGroups = [];
-const galaxyGlowCanvas = document.createElement('canvas');
-galaxyGlowCanvas.width = galaxyGlowCanvas.height = 64;
-const galaxyGlowCtx = galaxyGlowCanvas.getContext('2d');
-const galaxyGlow = galaxyGlowCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
-galaxyGlow.addColorStop(0, 'rgba(255,245,221,0.3)');
-galaxyGlow.addColorStop(0.22, 'rgba(255,214,170,0.07)');
-galaxyGlow.addColorStop(1, 'rgba(255,190,155,0)');
-galaxyGlowCtx.fillStyle = galaxyGlow;
-galaxyGlowCtx.fillRect(0, 0, 64, 64);
-const galaxyGlowTexture = new THREE.CanvasTexture(galaxyGlowCanvas);
-
-for (let g = 0; g < galaxySites.length; g++) {
-  const galaxy = new THREE.Group();
-  const shape = galaxyShapes[g];
-  const count = 700;
-  const pos = new Float32Array(count * 3);
-  const col = new Float32Array(count * 3);
-  const armColor = new THREE.Color(galaxyColors[g]);
-  const coreColor = new THREE.Color(0xc9b9aa);
-  for (let i = 0; i < count; i++) {
-    const core = i < 180;
-    const radius = core ? Math.sqrt(Math.random()) * shape.core
-      : 1.1 + Math.sqrt(Math.random()) * (shape.outer - 1.1);
-    const angle = core || !shape.arms ? Math.random() * Math.PI * 2
-      : (i % shape.arms) * Math.PI * 2 / shape.arms + radius * shape.twist
-        + (Math.random() - Math.random()) * 0.35;
-    const r = radius + (core ? 0 : (Math.random() - Math.random()) * (0.2 + radius * 0.1));
-    pos[i*3] = Math.cos(angle) * r;
-    pos[i*3+1] = Math.sin(angle) * r * (core ? shape.coreY : shape.diskY);
-    pos[i*3+2] = (Math.random() - 0.5) * 0.4;
-    const color = core ? coreColor : armColor;
-    const light = core ? 0.7 + Math.random() * 0.3 : 0.45 + Math.random() * 0.5;
-    col[i*3] = color.r * light;
-    col[i*3+1] = color.g * light;
-    col[i*3+2] = color.b * light;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  galaxy.add(new THREE.Points(geo, new THREE.PointsMaterial({
-    vertexColors: true, size: 1.5, sizeAttenuation: false,
-    transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending,
-    depthWrite: false, fog: false,
-  })));
-  const nucleus = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: galaxyGlowTexture, transparent: true, blending: THREE.AdditiveBlending,
-    depthWrite: false, fog: false,
-  }));
-  nucleus.scale.set(3.3, 3.3, 1);
-  galaxy.add(nucleus);
-  galaxy.rotation.z = shape.roll;
-  galaxy.rotation.x = shape.tilt;
-  scene.add(galaxy);
-  galaxyGroups.push(galaxy);
-}
-function placeGalaxies() {
-  const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z + galaxyDepth);
-  galaxyGroups.forEach((galaxy, i) => galaxy.position.set(
-    galaxySites[i][0] * halfHeight * camera.aspect,
-    galaxySites[i][1] * halfHeight,
-    -galaxyDepth
-  ));
-}
-placeGalaxies();
-
-// — Nebulae — spread evenly across the visible front hemisphere ——
-// Camera looks toward -Z; theta spreads around screen, phi keeps within FOV
-const nebulaPalette = [0x7a6cff, 0x9b6cff, 0x4aa8ff];
-for (let n = 0; n < 5; n++) {
-  const th  = (n / 5) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-  const ph  = 0.18 + Math.random() * 0.52; // 10°–40° from screen centre
-  const r   = 115 + Math.random() * 28;
-  const cen = new THREE.Vector3(
-    r * Math.sin(ph) * Math.cos(th),
-    r * Math.sin(ph) * Math.sin(th),
-    -r * Math.cos(ph)              // negative Z always faces the camera
-  );
-  const { u1, u2, u3 } = rndBasis();
-  const pillar = Math.random() > 0.4;
-  // Two layers: tight core + wide soft halo
-  [ { count: 160, sx: pillar?2:5,  sy: pillar?8:4,   sz: pillar?2:5,  size: 2.8, op: 0.16 },
-    { count: 100, sx: pillar?4:9,  sy: pillar?14:7,  sz: pillar?4:8,  size: 4.5, op: 0.07 },
-  ].forEach(({ count, sx, sy, sz, size, op }) => {
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const x = (Math.random()-0.5) * sx;
-      const y = (Math.random()-0.5) * sy;
-      const z = (Math.random()-0.5) * sz;
-      arr[i*3]   = cen.x + u1.x*x + u3.x*y + u2.x*z;
-      arr[i*3+1] = cen.y + u1.y*x + u3.y*y + u2.y*z;
-      arr[i*3+2] = cen.z + u1.z*x + u3.z*y + u2.z*z;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    scene.add(new THREE.Points(geo, new THREE.PointsMaterial({
-      color: nebulaPalette[n % nebulaPalette.length],
-      size, sizeAttenuation: false,
-      transparent: true, opacity: op, fog: false,
-    })));
-  });
-}
-
-// ── Kuiper Belt ───────────────────────────────────────────
-const kuiperCount  = 1600;
-const kuiperPos    = new Float32Array(kuiperCount * 3);
-const kuiperCol    = new Float32Array(kuiperCount * 3);
-const kInner = 6.8, kOuter = 10.2;
-const kTilt  = Math.PI * 0.045; // ~8° inclination
-
-for (let i = 0; i < kuiperCount; i++) {
-  const ang = Math.random() * Math.PI * 2;
-  const r   = kInner + Math.random() * (kOuter - kInner);
-  const x   = Math.cos(ang) * r;
-  const y   = (Math.random() - 0.5) * 1.4;
-  const z   = Math.sin(ang) * r;
-  // tilt around X axis
-  kuiperPos[i*3]   = x;
-  kuiperPos[i*3+1] = y * Math.cos(kTilt) - z * Math.sin(kTilt);
-  kuiperPos[i*3+2] = y * Math.sin(kTilt) + z * Math.cos(kTilt);
-  // icy blue-white palette
-  const b = 0.55 + Math.random() * 0.45;
-  kuiperCol[i*3]   = b * 0.70;
-  kuiperCol[i*3+1] = b * 0.84;
-  kuiperCol[i*3+2] = b;
-}
-const kuiperGeo = new THREE.BufferGeometry();
-kuiperGeo.setAttribute('position', new THREE.BufferAttribute(kuiperPos, 3));
-kuiperGeo.setAttribute('color',    new THREE.BufferAttribute(kuiperCol, 3));
-const kuiperBelt = new THREE.Points(kuiperGeo, new THREE.PointsMaterial({
-  vertexColors:    true,
-  size:            0.038,
-  sizeAttenuation: false,
-  transparent:     true,
-  opacity:         0.9,
-  fog:             false,
-}));
-scene.add(kuiperBelt);
-
-// ── Supernovas ────────────────────────────────────────────
-const supernovas = Array.from({ length: 6 }, (_, i) => {
-  const group = new THREE.Group();
-
-  // Central flash
-  const core = new THREE.Mesh(
-    new THREE.SphereGeometry(0.38, 8, 8),
-    new THREE.MeshBasicMaterial({ color: 0xddeeff, transparent: true, opacity: 0, fog: false })
-  );
-  group.add(core);
-
-  // Expanding shell ring 1 (warm yellow)
-  const ring1 = new THREE.Mesh(
-    new THREE.TorusGeometry(1, 0.045, 6, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffcc55, transparent: true, opacity: 0, fog: false })
-  );
-  group.add(ring1);
-
-  // Expanding shell ring 2 (blue-purple, tilted plane)
-  const ring2 = new THREE.Mesh(
-    new THREE.TorusGeometry(1, 0.028, 6, 40),
-    new THREE.MeshBasicMaterial({ color: 0x8855ff, transparent: true, opacity: 0, fog: false })
-  );
-  ring2.rotation.x = Math.PI / 3;
-  group.add(ring2);
-
-  // Ejected particle cloud
-  const pCount = 55;
-  const pArr   = new Float32Array(pCount * 3);
-  const pDirs  = Array.from({ length: pCount }, () => {
-    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
-    return new THREE.Vector3(Math.sin(ph)*Math.cos(th), Math.sin(ph)*Math.sin(th), Math.cos(ph));
-  });
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
-  const pMat = new THREE.PointsMaterial({
-    color: 0xff7733, size: 2.2, sizeAttenuation: false,
-    transparent: true, opacity: 0, fog: false,
-  });
-  group.add(new THREE.Points(pGeo, pMat));
-  scene.add(group);
-
-  return {
-    group, core, ring1, ring2, pGeo, pDirs, pMat,
-    active: false, progress: 0,
-    timer: i * 4,   // stagger initial triggers evenly (~8s apart)
-  };
-});
-
-function spawnSupernova(sn) {
-  const th = Math.random() * Math.PI * 2;
-  const ph = 0.18 + Math.random() * 0.52;
-  const r  = 98 + Math.random() * 28;
-  sn.group.position.set(
-    r * Math.sin(ph) * Math.cos(th),
-    r * Math.sin(ph) * Math.sin(th),
-    -r * Math.cos(ph)
-  );
-  // Reset particle positions to centre
-  sn.pGeo.attributes.position.array.fill(0);
-  sn.pGeo.attributes.position.needsUpdate = true;
-  sn.progress = 0;
-  sn.active   = true;
-}
-
-// ── Comets ────────────────────────────────────────────────
-const COMET_COUNT  = 3;
-const TAIL_POINTS  = 60;
-const _cometHead   = new THREE.Vector3();
-const _cometNext   = new THREE.Vector3();
-
-const comets = Array.from({ length: COMET_COUNT }, (_, i) => {
-  // Nucleus — small bright sphere
-  const nucleus = new THREE.Mesh(
-    new THREE.SphereGeometry(0.18, 8, 8),
-    new THREE.MeshBasicMaterial({ color: 0xeef8ff, fog: false })
-  );
-  // Inner coma glow
-  const coma = new THREE.Mesh(
-    new THREE.SphereGeometry(0.55, 8, 8),
-    new THREE.MeshBasicMaterial({ color: 0xaaddff, transparent: true, opacity: 0.22, fog: false })
-  );
-  nucleus.add(coma);
-
-  // Tail — line strip that stretches behind the nucleus
-  const tailPos = new Float32Array(TAIL_POINTS * 3);
-  const tailCol = new Float32Array(TAIL_POINTS * 3);
-  for (let j = 0; j < TAIL_POINTS; j++) {
-    const f = j / (TAIL_POINTS - 1);           // 0 = head, 1 = tip
-    tailCol[j*3]   = 0.75 + f * 0.1;           // R — slight warm tint
-    tailCol[j*3+1] = 0.88 + f * 0.05;          // G
-    tailCol[j*3+2] = 1.00;                      // B — icy blue-white
-  }
-  const tailGeo = new THREE.BufferGeometry();
-  tailGeo.setAttribute('position', new THREE.BufferAttribute(tailPos, 3));
-  tailGeo.setAttribute('color',    new THREE.BufferAttribute(tailCol, 3));
-  const tailMat = new THREE.LineBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.7, fog: false,
-  });
-  const tail = new THREE.Line(tailGeo, tailMat);
-
-  scene.add(nucleus);
-  scene.add(tail);
-
-  // Hide until first spawn
-  nucleus.visible = false;
-  tailMat.opacity = 0;
-
-  return {
-    nucleus, tail, tailGeo, tailMat,
-    active: false,
-    progress: 0,
-    pos: new THREE.Vector3(),
-    dir: new THREE.Vector3(),
-    speed: 0,
-    len: 0,
-    timer: i * 10,
-  };
-});
-
-function spawnComet(c) {
-  // Start on background sphere, travel in a random tangent direction
-  const th = Math.random() * Math.PI * 2;
-  const ph = 0.15 + Math.random() * 0.5;
-  const r  = 115;
-  c.pos.set(r * Math.sin(ph) * Math.cos(th), r * Math.sin(ph) * Math.sin(th), -r * Math.cos(ph));
-  // Tangent direction (perpendicular to radial)
-  const radial  = c.pos.clone().normalize();
-  const up      = Math.abs(radial.y) < 0.9 ? new THREE.Vector3(0,1,0) : new THREE.Vector3(1,0,0);
-  const tangent = new THREE.Vector3().crossVectors(radial, up).normalize();
-  const tilt    = new THREE.Vector3().crossVectors(radial, tangent).normalize();
-  c.dir.copy(tangent).addScaledVector(tilt, (Math.random() - 0.5) * 0.6).normalize();
-  c.speed    = 18 + Math.random() * 14;
-  c.len      = 10 + Math.random() * 8;
-  c.progress = 0;
-  c.active   = true;
-}
-
-
-
-// — Milky Way band (faint dense strip of stars) —
-{
-  const count = 800;
-  const arr   = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const th = Math.random() * Math.PI * 2;
-    const band = (Math.random()-0.5) * 0.28; // narrow latitude band
-    const r  = 118 + Math.random() * 20;
-    arr[i*3]   = r * Math.cos(th);
-    arr[i*3+1] = r * Math.sin(band) * 3;
-    arr[i*3+2] = r * Math.sin(th);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({
-    color: 0xddeeff, size: 1.0, sizeAttenuation: false,
-    transparent: true, opacity: 0.35, fog: false,
-  })));
-}
-
-// ── Shooting stars ────────────────────────────────────────
-const shootingStars = Array.from({ length: 6 }, (_, i) => {
-  const pos = new Float32Array(6);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mat  = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, fog: false });
-  const line = new THREE.Line(geo, mat);
-  scene.add(line);
-  return { line, geo, mat, active: false, timer: 4 + i * 2.5, progress: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(), speed: 0, len: 0 };
-});
-
-function spawnShootingStar(ss) {
-  const th = Math.random() * Math.PI * 2;
-  const ph = Math.acos(2 * Math.random() - 1);
-  const r  = 120;
-  ss.pos.set(r*Math.sin(ph)*Math.cos(th), r*Math.sin(ph)*Math.sin(th), r*Math.cos(ph));
-  const radial = ss.pos.clone().normalize();
-  const rand   = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5);
-  ss.dir = rand.sub(radial.clone().multiplyScalar(rand.dot(radial))).normalize();
-  ss.speed    = 18 + Math.random() * 22;
-  ss.len      = 5  + Math.random() * 8;
-  ss.progress = 0;
-  ss.active   = true;
-}
-
-// ── DOM refs ──────────────────────────────────────────────
-const panel      = document.getElementById('panel');
-const panelTitle = document.getElementById('panel-title');
-const panelBody  = document.getElementById('panel-body');
-const labelsEl   = document.getElementById('labels');
-const targetEl   = document.getElementById('target');
-const targetLbl  = document.getElementById('target-lbl');
-const hintEl     = document.getElementById('hint');
-const camXEl     = document.getElementById('cam-x');
-const camYEl     = document.getElementById('cam-y');
-let   panelOpen  = false;
-
-// ── Labels ────────────────────────────────────────────────
-const labelEls = SECTIONS.map(s => {
-  const d = document.createElement('div');
-  d.className   = 'obj-label';
-  d.textContent = s.label;
-  labelsEl.appendChild(d);
-  return d;
-});
-
-// ── Panel ─────────────────────────────────────────────────
-function openPanel(section) {
-  panelTitle.textContent = section.label;
-  panelBody.innerHTML    = section.panel();
-  panel.inert = false;
-  panel.classList.add('open');
-  panelOpen = true;
-  hintEl.style.opacity = '0';
-  requestAnimationFrame(() => {
-    document.querySelectorAll('.bar-fill').forEach(b => { b.style.width = b.dataset.w; });
-  });
-}
-
-function closePanel() {
-  panel.classList.remove('open');
-  panel.inert = true;
-  panelOpen = false;
-  pendingPanel = null;
-  focusNode = null;
-  hoveredMesh = null;
-  hintEl.style.opacity = '1';
-}
-
-document.getElementById('close-btn').addEventListener('click', closePanel);
-document.addEventListener('keydown', e => e.key === 'Escape' && closePanel());
-
-panelBody.addEventListener('click', e => {
-  const arrow = e.target.closest('.proj-arrow');
-  if (!arrow) return;
-  const carousel = panelBody.querySelector('.proj-carousel');
-  if (!carousel) return;
-  const slides = carousel.querySelectorAll('.proj-slide');
-  const dots   = carousel.querySelectorAll('.proj-dot');
-  let cur = parseInt(carousel.dataset.cur);
-  cur = arrow.classList.contains('proj-next')
-    ? (cur + 1) % slides.length
-    : (cur - 1 + slides.length) % slides.length;
-  slides.forEach((s, i) => s.classList.toggle('active', i === cur));
-  dots.forEach((d, i)   => d.classList.toggle('active', i === cur));
-  carousel.dataset.cur = cur;
-});
-
-// ── Content ───────────────────────────────────────────────
-function buildSkills() {
-  const skills = [
-    ['Python',      90], ['Kubernetes',   88],
-    ['Docker',      87], ['Azure / GCP',  82],
-    ['CI/CD',       84], ['TypeScript',   80],
-    ['Swift',       75], ['FastAPI',      80],
-  ];
-  return skills.map(([n, p]) => `
-    <div class="skill-row">
-      <div class="skill-name">${n}</div>
-      <div class="bar-track"><div class="bar-fill" data-w="${p}%" style="width:0"></div></div>
-      <div class="skill-pct">${p}</div>
-    </div>`).join('');
-}
-
-function buildProjects() {
-  const projects = [
-    {
-      name: 'Music Separation Microservice',
-      desc: 'Cloud-native audio separation service using the DEMUCS AI model with dual REST/gRPC APIs, achieving 3-4× real-time processing. Orchestrated on GKE with Flask, Redis, and MinIO; multi-platform Docker images for ARM64/AMD64.',
-      tags: 'python · kubernetes · docker · flask · grpc · redis · minio',
-    },
-    {
-      name: 'AI Assistant VS Code Extension',
-      desc: 'Distributed microservices on Azure Kubernetes Service with elastic autoscaling (1–10 pods). FastAPI gateway, Ollama AI inference workers, and 6 Azure services. Load tested 100 concurrent users at 286% CPU peak with 15% cost optimisation.',
-      tags: 'typescript · kubernetes · azure · fastapi · ollama · docker',
-    },
-    {
-      name: 'Distributed File System',
-      desc: 'Fault-tolerant DFS in C with client-server architecture across 4 servers. Chunk-based MD5 distribution with redundant pairing and multi-threaded TCP socket handling for concurrent put/get/list operations.',
-      tags: 'c · tcp sockets · md5 · multi-threading',
-    },
-  ];
-  const n = projects.length;
-  const slides = projects.map((p, i) => `
-    <div class="proj-slide${i === 0 ? ' active' : ''}">
-      <div class="proj-num">0${i + 1} — 0${n}</div>
-      <div class="project-name">${p.name}</div>
-      <div class="project-desc">${p.desc}</div>
-      <div class="project-tags">${p.tags}</div>
-    </div>`).join('');
-  const dots = projects.map((_, i) =>
-    `<span class="proj-dot${i === 0 ? ' active' : ''}"></span>`).join('');
-  return `
-    <div class="proj-carousel" data-cur="0">
-      ${slides}
-      <div class="proj-nav">
-        <button class="proj-arrow proj-prev">← PREV</button>
-        <div class="proj-dots">${dots}</div>
-        <button class="proj-arrow proj-next">NEXT →</button>
-      </div>
-    </div>`;
-}
-
-function buildContact() {
-  const rows = [
-    ['EMAIL',    '<a href="mailto:swaruppanda@hotmail.com">swaruppanda@hotmail.com</a>'],
-    ['PHONE',    '<a href="tel:+17208393046">+1 (720) 839-3046</a>'],
-    ['GITHUB',   '<a href="https://github.com/swaruppanda11" target="_blank">github.com/swaruppanda11</a>'],
-    ['LINKEDIN', '<a href="https://www.linkedin.com/in/swarup-panda-1a3a4b1a8/" target="_blank">linkedin.com/in/swarup-panda</a>'],
-  ];
-  return rows.map(([l, v]) => `
-    <div class="contact-row">
-      <div class="contact-label">${l}</div>
-      <div class="contact-val">${v}</div>
-    </div>`).join('');
-}
-
-// ── Mouse / Raycaster ─────────────────────────────────────
-const raycaster  = new THREE.Raycaster();
-const _mouse     = new THREE.Vector2();
-let camTargetX   = 0;
-let camTargetY   = 0;
-let hoveredMesh  = null;
-let _lastCursor  = '';   // skip redundant cursor style writes
-let focusNode    = null;
-let linePulseT   = -1;
-let pendingPanel = null;
-
-renderer.domElement.addEventListener('mousemove', e => {
-  _mouse.x   =  (e.clientX / innerWidth)  * 2 - 1;
-  _mouse.y   = -(e.clientY / innerHeight) * 2 + 1;
-  camTargetX =  (e.clientX / innerWidth  - 0.5) * 2.6;
-  camTargetY = -(e.clientY / innerHeight - 0.5) * 1.6;
-  // Raycast here — only runs when mouse moves, not every frame
-  raycaster.setFromCamera(_mouse, camera);
-  const hits = raycaster.intersectObjects(meshes, false);
-  hoveredMesh = (!panelOpen && !pendingPanel && hits.length && hits[0].object.userData.idx != null)
-    ? hits[0].object : null;
-});
-
-renderer.domElement.addEventListener('click', () => {
-  if (hoveredMesh && !panelOpen && !pendingPanel) {
-    focusNode = hoveredMesh;
-    linePulseT = 0;
-    linePulse.material.color.setHex(hoveredMesh.userData.section.ringCol);
-    pendingPanel = { section: hoveredMesh.userData.section, at: performance.now() + 700 };
-    hoveredMesh = null;
-  }
-});
-
-// ── Helpers ───────────────────────────────────────────────
-const _sv   = new THREE.Vector3();
-const _wpv  = new THREE.Vector3(); // reused for label world-pos
-const _ssH  = new THREE.Vector3(); // shooting-star head
-const _ssT  = new THREE.Vector3(); // shooting-star tail
-function toScreen(pos3d) {
-  _sv.copy(pos3d).project(camera);
-  return {
-    x: ( _sv.x * 0.5 + 0.5) * innerWidth,
-    y: (-_sv.y * 0.5 + 0.5) * innerHeight,
-  };
-}
-
-// ── Intro fade-in ─────────────────────────────────────────
-document.getElementById('hero').classList.add('visible');
-
-meshes.forEach((m, i) => {
-  setTimeout(() => {
-    const t0 = performance.now();
-    (function fade() {
-      const p = Math.min((performance.now() - t0) / 900, 1);
-      m.material.opacity          = p * 0.9;
-      m.userData.glowMat.opacity  = p * 0.25;
-      if (p < 1) requestAnimationFrame(fade);
-    })();
-  }, 200 + i * 220);
-});
-
-// ── Animate ───────────────────────────────────────────────
-let  t       = 0;
-const scaleV = new THREE.Vector3();
-let lastFlowFrame = 0;
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-
-function tick() {
-  requestAnimationFrame(tick);
-  t += 0.008;
-
-  // Orbit sun
-  const sa = t * 0.09;
-  sunSphere.position.set(
-    Math.cos(sa) * 42,
-    18 + Math.sin(t * 0.06) * 7,
-    Math.sin(sa) * 42
-  );
-  sunLight.position.copy(sunSphere.position);
-
-  // A slow, wide orbit across the scene.
-  const issAngle = t * 0.055 + 0.8;
-  iss.position.set(
-    Math.cos(issAngle) * 40 * Math.min(1, camera.aspect / (16 / 9)),
-    Math.sin(issAngle) * 18, -45 + Math.sin(issAngle) * 5
-  );
-  iss.rotation.y = Math.sin(issAngle) * 0.16;
-  iss.rotation.z = -0.07 + Math.sin(issAngle) * 0.05;
-
-  // Shooting stars
-  shootingStars.forEach(ss => {
-    if (!ss.active) {
-      ss.timer -= 0.008;
-      if (ss.timer <= 0) { spawnShootingStar(ss); ss.timer = 10 + Math.random() * 18; }
-    } else {
-      ss.progress += ss.speed * 0.008;
-      _ssH.copy(ss.pos).addScaledVector(ss.dir, ss.progress);
-      _ssT.copy(ss.pos).addScaledVector(ss.dir, Math.max(0, ss.progress - ss.len));
-      const head = _ssH, tail = _ssT;
-      const p = ss.geo.attributes.position.array;
-      p[0]=tail.x; p[1]=tail.y; p[2]=tail.z;
-      p[3]=head.x; p[4]=head.y; p[5]=head.z;
-      ss.geo.attributes.position.needsUpdate = true;
-      const life = ss.progress / (ss.len + ss.speed * 0.6);
-      ss.mat.opacity = Math.sin(Math.min(life, 1) * Math.PI) * 0.92;
-      if (ss.progress > ss.len + ss.speed * 0.6) { ss.active = false; ss.mat.opacity = 0; }
-    }
-  });
-
-  // Orbit the lens through the background, like the sun's slow pass.
-  const ba = t * 0.075;
-  const holeScale = Math.min(1, Math.max(0.45, camera.aspect / 1.4));
-  blackHole.scale.setScalar(holeScale);
-  blackHole.position.set(
-    Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 135 * camera.aspect * 0.47 + Math.cos(ba) * 8 * holeScale,
-    27 + Math.sin(ba * 0.7) * 5, -210
-  );
-  blackHole.lookAt(camera.position);
-  if (!reducedMotion.matches && performance.now() - lastFlowFrame > 45) {
-    lastFlowFrame = performance.now();
-    drawFlow(lastFlowFrame * 0.001);
-  }
-
-  // ponytail: O(n) star warp; move this into a shader if the field grows much larger.
-  // Twinkle and gravitationally lens stars near the black hole.
-  starMats.forEach(s => {
-    s.mat.opacity = s.baseOp + Math.sin(t * s.speed + s.phase) * 0.13;
-    const lensX = blackHole.position.x - s.pts.position.x;
-    const lensY = blackHole.position.y - s.pts.position.y;
-    const lensZ = blackHole.position.z;
-    for (let i = 0; i < s.pos.length; i += 3) {
-      const dx = s.basePos[i] - lensX;
-      const dy = s.basePos[i + 1] - lensY;
-      const dz = s.basePos[i + 2] - lensZ;
-      const distance = Math.hypot(dx, dy, dz);
-      const strength = Math.max(0, 1 - distance / 20);
-      s.pos[i]     = s.basePos[i]     + dx / distance * strength * 6;
-      s.pos[i + 1] = s.basePos[i + 1] + dy / distance * strength * 6;
-      s.pos[i + 2] = s.basePos[i + 2] + dz / distance * strength * 6;
-    }
-    s.pts.geometry.attributes.position.needsUpdate = true;
-  });
-
-  if (pendingPanel && performance.now() >= pendingPanel.at) {
-    openPanel(pendingPanel.section);
-    pendingPanel = null;
-  }
-
-  if (linePulseT >= 0) {
-    linePulseT += 0.016;
-    const segment = Math.min(1, Math.floor(linePulseT * 2));
-    const localT = (linePulseT * 2) % 1;
-    linePulse.position.lerpVectors(
-      new THREE.Vector3(...SECTIONS[segment].pos),
-      new THREE.Vector3(...SECTIONS[segment + 1].pos),
-      localT,
-    );
-    const brightness = Math.sin(Math.min(linePulseT, 1) * Math.PI);
-    linePulse.material.opacity = brightness;
-    connectionMat.opacity = 0.04 + brightness * 0.2;
-    if (linePulseT >= 1) {
-      linePulseT = -1;
-      linePulse.visible = false;
-      connectionMat.opacity = 0.04;
-    } else {
-      linePulse.visible = true;
-    }
-  }
-
-  // Camera parallax + bob
-  const bobY = Math.sin(t * 0.4) * 0.14;
-  camera.position.x += (camTargetX - camera.position.x) * 0.06;
-  camera.position.y += (camTargetY * 0.55 + bobY - camera.position.y) * 0.06;
-  camera.lookAt(0, 0, 0);
-
-  // Star parallax — each layer drifts at its own rate with camera
-  starPoints.forEach((pts, i) => {
-    pts.position.x = camera.position.x * starParallax[i];
-    pts.position.y = camera.position.y * starParallax[i];
-  });
-
-  // HUD coords
-  camXEl.textContent = (camera.position.x >= 0 ? '+' : '') + camera.position.x.toFixed(2);
-  camYEl.textContent = (camera.position.y >= 0 ? '+' : '') + camera.position.y.toFixed(2);
-
-  // Rotate main meshes
-  meshes.forEach((m, i) => {
-    m.rotation.x += SECTIONS[i].rSpeed[0];
-    m.rotation.y += SECTIONS[i].rSpeed[1];
-  });
-
-
-  // Animate rings
-  SECTIONS.forEach(s => {
-    s.rings[0].rotation.z += 0.006;
-    s.rings[1].rotation.x += 0.004;
-  });
-
-  // Counter-rotate inner shapes
-  innerShapes[0].rotation.x -= 0.003;
-  innerShapes[0].rotation.y -= 0.005;
-  innerShapes[1].rotation.x -= 0.004;
-  innerShapes[1].rotation.y -= 0.003;
-
-  // Comets
-  comets.forEach(c => {
-    if (!c.active) {
-      c.timer -= 0.008;
-      if (c.timer <= 0) { spawnComet(c); c.timer = 18 + Math.random() * 22; }
-    } else {
-      c.progress += c.speed * 0.008;
-      // Move nucleus
-      _cometHead.copy(c.pos).addScaledVector(c.dir, c.progress);
-      c.nucleus.position.copy(_cometHead);
-      // Build tail — TAIL_POINTS segments fading behind
-      const pa = c.tailGeo.attributes.position.array;
-      for (let j = 0; j < TAIL_POINTS; j++) {
-        const frac = j / (TAIL_POINTS - 1);
-        const dist = c.progress - frac * c.len;
-        if (dist < 0) {
-          pa[j*3] = _cometHead.x; pa[j*3+1] = _cometHead.y; pa[j*3+2] = _cometHead.z;
-        } else {
-          _cometNext.copy(c.pos).addScaledVector(c.dir, dist);
-          pa[j*3] = _cometNext.x; pa[j*3+1] = _cometNext.y; pa[j*3+2] = _cometNext.z;
-        }
-      }
-      c.tailGeo.attributes.position.needsUpdate = true;
-      // Fade in at start, fade out near end
-      const life = c.progress / (c.len + c.speed * 1.4);
-      const fade = Math.sin(Math.min(life, 1) * Math.PI);
-      c.tailMat.opacity          = fade * 0.72;
-      c.nucleus.material.opacity = fade;
-      if (life >= 1) {
-        c.active = false;
-        c.tailMat.opacity = 0;
-        c.nucleus.visible = false;
-      } else {
-        c.nucleus.visible = true;
-      }
-    }
-  });
-
-  // Supernovas
-  supernovas.forEach(sn => {
-    if (!sn.active) {
-      sn.timer -= 0.008;
-      if (sn.timer <= 0) { spawnSupernova(sn); sn.timer = 24; } // 24 ≈ 50 s at 60 fps
-    } else {
-      sn.progress += 0.008 / 4.5;           // ~4.5 s lifetime
-      const p = sn.progress;
-
-      // Core flash: spike then fade
-      sn.core.scale.setScalar(1 + p * 2.2);
-      sn.core.material.opacity = p < 0.08 ? p / 0.08 : Math.max(0, 1 - (p - 0.08) / 0.35);
-
-      // Ring 1 — expands and fades
-      sn.ring1.scale.setScalar(Math.max(0.01, p * 5.5));
-      sn.ring1.material.opacity = Math.max(0, 0.75 - p * 0.85);
-
-      // Ring 2 — expands slower
-      sn.ring2.scale.setScalar(Math.max(0.01, p * 3.8));
-      sn.ring2.material.opacity = Math.max(0, 0.55 - p * 0.65);
-
-      // Particle cloud
-      const pa = sn.pGeo.attributes.position.array;
-      const dist = p * 7;
-      sn.pDirs.forEach((d, j) => {
-        pa[j*3] = d.x*dist; pa[j*3+1] = d.y*dist; pa[j*3+2] = d.z*dist;
-      });
-      sn.pGeo.attributes.position.needsUpdate = true;
-      sn.pMat.opacity = Math.max(0, 0.65 - p * 0.75);
-
-      if (p >= 1) {
-        sn.active = false;
-        sn.core.material.opacity = sn.ring1.material.opacity =
-        sn.ring2.material.opacity = sn.pMat.opacity = 0;
-      }
-    }
-  });
-
-
-  // Rotate Kuiper Belt
-  kuiperBelt.rotation.y += 0.00012;
-
-  // Animate satellites
-  satellites.forEach(sat => {
-    const u = sat.userData;
-    u.angle += u.speed * 0.004;
-    const c = Math.cos(u.angle), s = Math.sin(u.angle);
-    sat.position.set(
-      u.center.x + (c * u.u1.x + s * u.u2.x) * u.r,
-      u.center.y + (c * u.u1.y + s * u.u2.y) * u.r,
-      u.center.z + (c * u.u1.z + s * u.u2.z) * u.r,
-    );
-    sat.rotation.y += 0.006;
-  });
-
-  // Reset inner shapes
-  innerShapes.forEach((s, i) => {
-    s.material.opacity = 0.18;
-    scaleV.setScalar(focusNode === meshes[i] ? 1.25 : 1);
-    s.scale.lerp(scaleV, 0.09);
-  });
-
-  // Reset states
-  meshes.forEach((m, i) => {
-    m.material.opacity         = 0.9;
-    m.userData.glowMat.opacity = 0.25;
-    scaleV.setScalar(m === focusNode ? 1.25 : 1);
-    m.scale.lerp(scaleV, 0.09);
-    labelEls[i].classList.remove('active');
-    SECTIONS[i].rings.forEach(r => r.material.opacity > 0.04
-      ? (r.material.opacity -= 0.01) : 0);
-    accentLights[i].intensity = 0.5;
-  });
-
-  if (hoveredMesh) {
-    const idx = hoveredMesh.userData.idx;
-      hoveredMesh.material.opacity         = 1;
-      hoveredMesh.userData.glowMat.opacity = 0.4;
-      const pulse = Math.sin(t * 5) * 0.025;
-      scaleV.setScalar(1.12 + pulse);
-      hoveredMesh.scale.lerp(scaleV, 0.1);
-      labelEls[idx].classList.add('active');
-      SECTIONS[idx].rings.forEach(r => { r.material.opacity = 0.34 + pulse; });
-      accentLights[idx].intensity = 1.8 + pulse * 8;
-      if (idx < 2) innerShapes[idx].material.opacity = 0.82;
-  }
-
-  const _cur = hoveredMesh ? 'pointer' : 'default';
-  if (_cur !== _lastCursor) { renderer.domElement.style.cursor = _cur; _lastCursor = _cur; }
-
-  // Label positions
-  meshes.forEach((m, i) => {
-    _wpv.copy(m.position);
-    _wpv.y -= 1.55;
-    const sp = toScreen(_wpv);
-    labelEls[i].style.left = sp.x + 'px';
-    labelEls[i].style.top  = sp.y + 'px';
-  });
-
-  // Targeting brackets
-  if (hoveredMesh && !panelOpen) {
-    const sp   = toScreen(hoveredMesh.position);
-    const size = 108;
-    targetEl.style.left         = (sp.x - size / 2) + 'px';
-    targetEl.style.top          = (sp.y - size / 2) + 'px';
-    targetEl.style.width        = size + 'px';
-    targetEl.style.height       = size + 'px';
-    targetLbl.textContent       = hoveredMesh.userData.section.label;
-    targetEl.style.setProperty('--target-color', `#${hoveredMesh.userData.section.ringCol.toString(16).padStart(6, '0')}`);
-    targetEl.classList.add('show');
-  } else {
-    targetEl.classList.remove('show');
-  }
-
-  renderer.render(scene, camera);
-}
-tick();
-
-// ── Resize ────────────────────────────────────────────────
-// ── Mouse trail ───────────────────────────────────────────
-let _trailX = -999, _trailY = -999;
-window.addEventListener('mousemove', e => {
-  const dx = e.clientX - _trailX, dy = e.clientY - _trailY;
-  if (dx*dx + dy*dy < 16) return;
-  _trailX = e.clientX; _trailY = e.clientY;
-  const dot = document.createElement('div');
-  dot.style.cssText = `
-    position:fixed;
-    left:${e.clientX}px;
-    top:${e.clientY}px;
-    width:7px; height:7px;
-    border-radius:50%;
-    background:#d0eaff;
-    box-shadow:0 0 8px 3px rgba(140,200,255,0.7);
-    pointer-events:none;
-    z-index:9999;
-    animation:trailFade 0.6s ease-out forwards;
-  `;
-  document.body.appendChild(dot);
-  dot.addEventListener('animationend', () => dot.remove());
-});
-
-// ── About sidebar toggle ───────────────────────────────────
-const aboutTab     = document.getElementById('about-tab');
-const aboutDrawer  = document.getElementById('about-drawer');
-aboutTab.addEventListener('click', () => {
-  const open = aboutDrawer.classList.toggle('open');
-  aboutTab.setAttribute('aria-expanded', open);
-});
-
-window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  placeGalaxies();
-});
-</script>
+  <!-- scene.js positions these under the 3D nodes; without it they are a plain row of links -->
+  <div id="labels">
+    <a href="#skills">Skills</a>
+    <a href="#projects">Projects</a>
+    <a href="#contact">Contact</a>
+  </div>
+
+  <div id="target" aria-hidden="true">
+    <i class="brk brk-tl"></i><i class="brk brk-tr"></i><i class="brk brk-bl"></i><i class="brk brk-br"></i>
+    <span id="target-lbl"></span>
+  </div>
+
+  <div id="hud" aria-hidden="true">CAM <span id="cam-x">+0.00</span> <span id="cam-y">+0.00</span></div>
+  <a class="scroll-cue" href="#about">Scroll down</a>
+</section>
+
+<main>
+  <section id="about" class="block">
+    <h2>About</h2>
+    <div class="content">
+      <img class="headshot" src="headshot.jpg" width="180" height="180" alt="Swarup Panda">
+      <p class="lead">I build Kubernetes tooling that keeps bad releases out of production, and Kotlin and Swift apps that people use on phones and desktops.</p>
+      <p>I'm finishing a master's in computer science at the University of Colorado Boulder. In summer 2026 I worked on financial apps at Intercontinental Exchange, where my pilot led to a desktop version of ICE Mobile. I also research deployment reliability and agentic AI, with five IEEE conference papers and three books so far.</p>
+      <p class="status">Open to opportunities. Graduating May 2027.</p>
+      <p><a class="button" href="resume.pdf">Resume (PDF)</a></p>
+    </div>
+  </section>
+
+  <section id="experience" class="block">
+    <h2>Experience</h2>
+    <div class="content">
+      <article class="entry">
+        <p class="when">Oct 2026 to now<br>Remote</p>
+        <div>
+          <h3>CourseLynx</h3>
+          <p class="role">App Engineer, volunteer</p>
+          <ul>
+            <li>Rebuilt sign-in for a college chat app in React Native and Firebase, with a school picker and Google, Microsoft or email-link login for each school.</li>
+            <li>Wrote typo-tolerant school search backed by 30 unit tests, and caught a Firebase bug that would have blocked Microsoft-only schools.</li>
+          </ul>
+        </div>
+      </article>
+      <article class="entry">
+        <p class="when">May to Aug 2026<br>Atlanta, GA</p>
+        <div>
+          <h3>Intercontinental Exchange</h3>
+          <p class="role">Mobile Application Development Intern</p>
+          <ul>
+            <li>Built iOS and Android features in Swift, Kotlin and Kotlin Multiplatform for financial tools used across global exchange and derivatives markets.</li>
+            <li>Led the pilot of Kotlin Multiplatform for a WebICE desktop client, stress-testing it with 50,000 simulated tickers at 10 times the production update rate.</li>
+            <li>Presented the findings to the CTO and VP, which led to a working desktop version of ICE Mobile.</li>
+          </ul>
+        </div>
+      </article>
+      <article class="entry">
+        <p class="when">Apr to Jul 2024<br>Gurugram, India</p>
+        <div>
+          <h3>OneBanc Technologies</h3>
+          <p class="role">Full Stack iOS Developer Intern</p>
+          <ul>
+            <li>Reworked the UI of an AI-powered card app using UIKit and user analytics, raising retention by 15%.</li>
+            <li>Profiled and optimized core libraries translated from C# to Swift, cutting computation time by 30%.</li>
+            <li>Added Firebase Analytics, Crashlytics and logging, which helped reduce errors by 25%.</li>
+          </ul>
+        </div>
+      </article>
+      <article class="entry">
+        <p class="when">Apr to May 2023<br>Chennai, India</p>
+        <div>
+          <h3>Infosys</h3>
+          <p class="role">iOS App Developer Intern</p>
+          <ul>
+            <li>Worked in a team building a hospital management app covering appointments, prescriptions, emergency services and doctor-patient chat.</li>
+            <li>Used Firebase Authentication and Realtime Database to sync records across user roles.</li>
+          </ul>
+        </div>
+      </article>
+
+      <h3 class="group">Education</h3>
+      <article class="entry">
+        <p class="when">2025 to 2027</p>
+        <div>
+          <h3>University of Colorado Boulder</h3>
+          <p class="role">MS, Computer Science</p>
+        </div>
+      </article>
+      <article class="entry">
+        <p class="when">2020 to 2024</p>
+        <div>
+          <h3>SRM Institute of Science and Technology</h3>
+          <p class="role">BTech, Computer Science with AI/ML specialization. GPA 8.31/10</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="projects" class="block">
+    <h2>Projects</h2>
+    <div class="content">
+      <h3 class="group">Infrastructure and distributed systems</h3>
+      <article class="project">
+        <h4>CanaryGuard</h4>
+        <p>A Kubernetes controller that watches canary releases through Prometheus and rolls them back within 90 seconds when error rates or pod restarts breach the SLO. Includes tracing, logs and four Grafana dashboards. The work was published at ETCOM 2025.</p>
+        <p class="tags">Kubernetes, Prometheus, OpenTelemetry, Loki, Jaeger, Grafana</p>
+      </article>
+      <article class="project">
+        <h4><a href="https://github.com/swaruppanda11/ResilientP2P">ResilientP2P</a></h4>
+        <p>A peer-to-peer web cache on a 12-pod GKE cluster, combining a Kademlia DHT with a central coordinator. It cut external bandwidth by 67 to 90%, and flags malicious peers in under a second.</p>
+        <p class="tags">Python, FastAPI, Kademlia, GKE</p>
+      </article>
+      <article class="project">
+        <h4><a href="https://github.com/swaruppanda11/Distributed-E-commerce-System">Replicated marketplace</a></h4>
+        <p>An e-commerce backend of 19 processes on four VMs, laid out so each replicated group survives losing any one VM. Customer data replicates through a custom atomic broadcast protocol over UDP; product data uses Raft.</p>
+        <p class="tags">Python, gRPC, Raft, UDP, GCP</p>
+      </article>
+      <article class="project">
+        <h4><a href="https://github.com/swaruppanda11/VS-Code-AI-Extension">AI assistant for VS Code</a></h4>
+        <p>A coding assistant backed by self-hosted models on Azure Kubernetes Service, scaling from 1 to 10 pods. Load tested with 100 concurrent users. Built with Jayanth Sibbala.</p>
+        <p class="tags">TypeScript, FastAPI, Ollama, AKS</p>
+      </article>
+      <article class="project">
+        <h4><a href="https://github.com/swaruppanda11/Music-Separation-as-a-Service">Music separation service</a></h4>
+        <p>Splits songs into vocals, drums, bass and other instruments with the Demucs model, at 3 to 4 times real-time speed. Work is queued through Redis to workers on GKE.</p>
+        <p class="tags">Python, Flask, gRPC, Redis, MinIO, GKE</p>
+      </article>
+      <article class="project">
+        <h4><a href="https://github.com/swaruppanda11/Distributed-File-System-in-C">Distributed file system</a></h4>
+        <p>A multi-threaded file store in C that spreads paired chunks over four servers, so files stay readable when one server fails.</p>
+        <p class="tags">C, TCP sockets, multithreading</p>
+      </article>
+
+      <h3 class="group">Mobile</h3>
+      <article class="project">
+        <h4>EasyWrite</h4>
+        <p>An iPad app that teaches children handwriting with Apple Pencil and on-device recognition. Built in Apple's iOS Developer Training Program, which took 50 of 750 applicants.</p>
+        <p class="tags">SwiftUI, Core ML, Apple Pencil</p>
+      </article>
+      <article class="project">
+        <h4>ParkValet</h4>
+        <p>A smart parking platform with AR navigation to your space and camera-based enforcement, developed through CU's entrepreneurship validation pipeline.</p>
+        <p class="tags">Kotlin Multiplatform, AR</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="publications" class="block">
+    <h2>Publications</h2>
+    <div class="content">
+      <p>Five IEEE conference papers and more than 110 citations. I also review for IEEE conferences. <a href="https://scholar.google.com/citations?user=BMjvsnwAAAAJ">Read them on Google Scholar</a>.</p>
+      <ul class="papers">
+        <li><span>SENTRY: Error-Budget-Constrained Causal Canary Orchestrator</span> <small>IC3ET 2026</small></li>
+        <li><span>Forecasting Urban Climate Risks Using Deep Learning</span> <small>AIMLCPS 2026</small></li>
+        <li><span>Agentic AI in Distributed Systems: Toward Autonomous, Goal-Oriented Decision-Making</span> <small>ICMNWC 2025</small></li>
+        <li><span>Reliability Engineering Metrics in Continuous Deployment</span> <small>ETCOM 2025</small></li>
+        <li><span>Energy-Efficient Resource Scaling in DevOps Continuous Testing Environments</span> <small>ICCES 2025</small></li>
+      </ul>
+      <h3 class="group">Books</h3>
+      <ul class="papers">
+        <li><span>AI for DevOps/SRE</span></li>
+        <li><span>Scalable AI Systems</span></li>
+        <li><span>Big Data Analytics with Microsoft</span></li>
+      </ul>
+      <h3 class="group">Certifications</h3>
+      <ul class="papers">
+        <li><span>DevOps on AWS</span> <small>AWS Academy</small></li>
+        <li><span>Database Foundations</span> <small>Oracle Academy</small></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="skills" class="block">
+    <h2>Skills</h2>
+    <dl class="content skills">
+      <div><dt>Languages</dt><dd>Python, Kotlin, Swift, TypeScript, C/C++, Bash</dd></div>
+      <div><dt>Cloud and containers</dt><dd>Kubernetes, Docker, Helm, Terraform, Ansible, GCP, Azure</dd></div>
+      <div><dt>Delivery and observability</dt><dd>GitHub Actions, Jenkins, Prometheus, Grafana, Loki, OpenTelemetry, Jaeger</dd></div>
+      <div><dt>Mobile and desktop</dt><dd>Kotlin Multiplatform, Compose Multiplatform, React Native, Expo, SwiftUI, UIKit</dd></div>
+      <div><dt>Backend and data</dt><dd>FastAPI, Flask, gRPC, PostgreSQL, Redis, SQLite, Firebase, MinIO</dd></div>
+    </dl>
+  </section>
+
+  <section id="contact" class="block">
+    <h2>Contact</h2>
+    <div class="content">
+      <p class="lead">Email is the best way to reach me.</p>
+      <p><a class="button" href="mailto:swaruppanda@hotmail.com">swaruppanda@hotmail.com</a></p>
+      <ul class="links">
+        <li><a href="resume.pdf">Resume</a></li>
+        <li><a href="https://github.com/swaruppanda11">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/swarup-panda-1a3a4b1a8/">LinkedIn</a></li>
+        <li><a href="https://scholar.google.com/citations?user=BMjvsnwAAAAJ">Google Scholar</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>Swarup Panda, Boulder, Colorado</footer>
 </body>
 </html>
