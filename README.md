@@ -10,3 +10,5 @@ Static site with no build step. Pushing to `main` deploys it to GitHub Pages.
 - `scene.js`: the Three.js scene behind the page. It is decorative, and the page works without it.
 
 Run locally with `python3 -m http.server`, then open http://localhost:8000.
+
+The opening sequence plays once per browser tab. Open a new tab to see it again.
