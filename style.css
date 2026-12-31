@@ -63,6 +63,14 @@ ul { list-style: none; }
 #stage::after { content: ''; position: absolute; inset: 0; background: var(--bg); opacity: var(--veil, 0); }
 @keyframes appear { from { opacity: 0; } }
 
+/* Opening. Pure CSS, so the name always arrives even if the scene is slow or missing. */
+.first #stage canvas { animation-duration: 0.25s; }
+.first h1 { animation: unfold 0.9s 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.first .intro p { animation: rise 0.6s 1.25s ease-out both; }
+.first #labels a, .first .scroll-cue, .first #hud { animation: appear 0.6s 1.6s ease-out backwards; }
+@keyframes unfold { from { clip-path: inset(0 50%); opacity: 0; } to { clip-path: inset(0 0); opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
 /* Hero */
 #hero {
   position: relative;
@@ -190,6 +198,8 @@ h3, h4 { color: var(--bright); font-size: 1.15rem; line-height: 1.35; }
 
 .project { position: relative; }
 .project + .project { margin-top: 36px; }
+/* Inline padding: a bigger tap target without moving the text */
+.project h4 a, .links a { padding: 12px 0; }
 /* Light that follows the pointer; page.js sets --x and --y */
 .project::before {
   content: '';
@@ -232,6 +242,18 @@ footer { padding: 32px var(--gutter); border-top: 1px solid var(--line); color: 
   #labels { gap: 8px; }
   #labels a { font-size: 0.85rem; letter-spacing: 0.04em; }
   .scene-on #hud { display: none; }
+}
+@media (max-width: 360px) {
+  h1 { font-size: 1.35rem; }
+  .intro p { font-size: 0.95rem; }
+}
+/* Phones held sideways: keep the name clear of the nodes */
+@media (max-height: 500px) {
+  #hero { min-height: 300px; }
+  .intro { top: 64px; }
+  .intro p { margin-top: 2px; font-size: 0.9rem; }
+  h1 { font-size: 1.5rem; }
+  .scroll-cue { bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

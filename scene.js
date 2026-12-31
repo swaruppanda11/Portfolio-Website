@@ -902,18 +902,79 @@ function toScreen(pos3d) {
   };
 }
 
-// ── Intro fade-in ─────────────────────────────────────────
-meshes.forEach((m, i) => {
-  setTimeout(() => {
-    const t0 = performance.now();
-    (function fade() {
-      const p = Math.min((performance.now() - t0) / 900, 1);
-      m.material.opacity          = p * 0.9;
-      m.userData.glowMat.opacity  = p * 0.25;
-      if (p < 1) requestAnimationFrame(fade);
-    })();
-  }, 200 + i * 220);
-});
+// ── Opening sequence ──────────────────────────────────────
+// First visit in a tab only (the inline script in index.html decides): drop out of
+// warp while the nodes draw themselves. Any input skips it.
+const OPENING_MS = 1900;
+const STREAKS = 420;
+let opening = null;
+
+function startOpening() {
+  if (!document.documentElement.classList.contains('first') || heroP > 0.02) return;
+  const pos = new Float32Array(STREAKS * 6);
+  const col = new Float32Array(STREAKS * 6);
+  for (let i = 0; i < STREAKS; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 2.5 + Math.random() * 22;
+    const [cr, cg, cb] = starColor();
+    pos[i*6]   = pos[i*6+3] = Math.cos(a) * r;
+    pos[i*6+1] = pos[i*6+4] = Math.sin(a) * r;
+    pos[i*6+2] = pos[i*6+5] = -90 + Math.random() * 130;
+    col.set([0, 0, 0, cr, cg, cb], i * 6); // bright head, tail fades to black
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    vertexColors: true, transparent: true, blending: THREE.AdditiveBlending,
+    depthWrite: false, fog: false,
+  }));
+  lines.frustumCulled = false;
+  scene.add(lines);
+  meshes.forEach(m => m.geometry.setDrawRange(0, 0));
+  opening = { start: 0, z: 0, lines };
+}
+
+function endOpening() {
+  if (!opening) return;
+  scene.remove(opening.lines);
+  opening.lines.geometry.dispose();
+  opening.lines.material.dispose();
+  meshes.forEach(m => m.geometry.setDrawRange(0, Infinity));
+  innerShapes.forEach(m => { m.visible = true; });
+  opening = null;
+  camera.fov = BASE_FOV;
+  camera.updateProjectionMatrix();
+}
+for (const type of ['pointerdown', 'wheel', 'keydown', 'touchmove']) {
+  window.addEventListener(type, endOpening, { passive: true, capture: true });
+}
+
+function stepOpening(now) {
+  if (!opening.start) opening.start = now;
+  const ms = now - opening.start;
+  if (ms >= OPENING_MS) { endOpening(); return; }
+
+  // Warp: fast at first, braking into the resting position.
+  const u = Math.min(1, ms / 1500);
+  const speed = Math.pow(1 - u, 3);
+  opening.z = 46 * speed;
+  camera.fov = BASE_FOV + 45 * speed;
+  camera.updateProjectionMatrix();
+  const p = opening.lines.geometry.attributes.position;
+  for (let i = 0; i < STREAKS; i++) p.array[i*6+2] = p.array[i*6+5] - 0.05 - 26 * speed;
+  p.needsUpdate = true;
+  opening.lines.material.opacity = Math.min(1, ms / 150) * Math.min(1, speed * 5);
+
+  // Nodes: edges appear one triangle at a time, left to right.
+  meshes.forEach((m, i) => {
+    const d = smooth((ms - 550 - i * 170) / 950);
+    const g = m.geometry;
+    const total = g.index ? g.index.count : g.attributes.position.count;
+    g.setDrawRange(0, Math.floor(total * d / 3) * 3);
+    if (innerShapes[i]) innerShapes[i].visible = d > 0.6;
+  });
+}
 
 // ── Animate ───────────────────────────────────────────────
 let  t       = 0;
@@ -1057,6 +1118,7 @@ function tick(now) {
     camera.updateProjectionMatrix();
     dive.mesh.rotation.y += 0.03 * u * k;
   } else {
+    if (opening) stepOpening(now);
     const still = reducedMotion.matches;
     const over  = still ? 0 : smooth(heroP);
     const out   = still ? 0 : pageP;
@@ -1064,7 +1126,7 @@ function tick(now) {
     camera.position.set(
       swayX,
       swayY + lift,
-      baseZ - over * (baseZ + 6) - out * 88
+      baseZ - over * (baseZ + 6) - out * 88 + (opening ? opening.z : 0)
     );
     // Look straight ahead, then turn so the black hole sits in the left margin.
     _look.set(0, lift * 0.55, camera.position.z - baseZ);
@@ -1276,6 +1338,7 @@ function tick(now) {
   renderer.render(scene, camera);
 }
 renderer.compile(scene, camera); // avoid hitches when hidden objects first appear
+startOpening();
 hero.classList.add('scene-on');
 wake();
 
